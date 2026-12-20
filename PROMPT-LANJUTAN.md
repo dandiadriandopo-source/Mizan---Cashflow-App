@@ -1,0 +1,62 @@
+# Prompt lanjutan
+
+Lampirkan zip terakhir ke chat AI baru, lalu paste teks di bawah.
+
+---
+
+Lanjutkan project aplikasi "Mizan" (dulu Dompetku; nama DB dan appId sengaja tetap) di zip terlampir. Jangan bikin ulang dari nol.
+
+Konteks:
+- Web app di `www/` (HTML, CSS, JS murni, tanpa framework), dibungkus jadi Android dengan Capacitor 8.
+- `www/app.js` = inti (IndexedDB, dashboard, transaksi + pencarian, form catat, scan flow, event). `www/speech-parse.js` = parser ucapan Indonesia -> transaksi (murni fungsi, diuji di Node). `www/voice.js` = controller input suara (press-and-hold pada `#fab`, overlay, preview lewat form `#dlg`). `www/anggaran.js` = anggaran per kategori. `www/keamanan.js` = objek `AppLock` (PIN+sidik jari, jangan dinamai `Lock`: bentrok dengan Web Locks API bawaan browser) dan `Backup` (backup otomatis ke folder SAF). `www/periode.js` = objek `Period` (periode global: bulan / rentang / preset, perbandingan, pemilih). `www/grafik.js` = semua grafik & kartu (arus kas: line/bars/cum/heat; kategori: stack/donut/tree; per-bulan; legenda; ringkasan; `PALETTE`). `www/dompet.js` = dompet/akun, saldo, transfer. `www/notif-bank.js` = `parseNotif`, objek `Inbox` (usulan dari notifikasi bank/e-wallet). `www/fitur.js` = fitur tambahan (menu tengah, transaksi berulang, target tabungan, editor kategori, ukuran font, notifikasi custom, Setelan) dan **boot aplikasi di baris paling bawah**, jadi harus dimuat terakhir. Pola: `ACTS[nama]` untuk tombol `data-act`, `FORMS[idForm]` untuk submit form.
+- IndexedDB: db `dompetku`, store `kv`, key `dompetku-v1`, bentuk `{cats:[{id,name,color,kw?}], tx:[{id,type,amt,date,note,cat,rid?}], budgets?:[{cat:'c0'|'_all',from:'YYYY-MM',amt}], wallets?:[{id,name,color,init,kw?}] (tx.w = id dompet; dompet pertama = utama, tx lama tanpa w dihitung ke sana; type 'transfer' = {w:dari,w2:ke}, TIDAK masuk pemasukan/pengeluaran), rem?:["20:00"], rec?:[{id,name,type,amt,every:'day'|'month',day?,cat?}], goals?:[{from:'YYYY-MM',amt}], notif?:{title,body,sound}}`. Semua field setelah `tx` opsional supaya data lama tetap valid. `valid()` dipakai juga untuk impor backup.
+- `www/scan.js` OCR offline (Tesseract.js di `www/vendor/`, bahasa `ind`) + parser nominal, tanggal, kategori. Kalau ragu, field dikosongkan dan user isi sendiri. Hasil scan selalu direview user sebelum disimpan.
+- Desain: #2563eb, background #f4f5f8, kartu putih radius 19px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
+- Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
+
+Status v1.5 (versionCode 8):
+- [x] Periode global (`Period`): bulan, 3/6 bulan, tahun ini, semua data, rentang bebas; panah menggeser; Dashboard, grafik, KPI, dan daftar transaksi ikut. Anggaran/target tetap bulanan (bulan jangkar = bulan akhir rentang). Bandingkan: periode sebelumnya / tahun lalu (▲▼ di KPI & kategori, garis pembanding di grafik kumulatif)
+- [x] Kategori: bar bertumpuk + keterangan (kategori <3% digabung "Lainnya"), donut, treemap, kalimat ringkasan, ketuk = sorot, ketuk lagi = lihat transaksinya; kartu "Pengeluaran per bulan" untuk rentang >=2 bulan
+- [x] Arus kas 4 mode (Saldo, Batang, Kumulatif vs jalur anggaran/pembanding, Kalender panas); mode dipilih user diingat (localStorage mizan-cfmode / mizan-catmode / mizan-cmp)
+- [x] Dompet: saldo per dompet ("saldo sekarang" menghitung ulang saldo awal), transfer antar dompet, pemilih dompet di form catat/berulang, dompet dikenali dari ucapan ("pakai gopay"; kata ambigu seperti "dana" butuh kata penghubung; "dana darurat" bukan dompet)
+- [x] Usulan dari notifikasi (opt-in): plugin `MizanNotif` + `MizanNotifService` (NotificationListenerService), filter di native (paket pilihan user, wajib ada nominal Rp/IDR, buang OTP/kode rahasia), antrean di noBackupFilesDir, JS mem-parse (saldo/biaya admin dibuang), usulan di localStorage `mizan-inbox` (TIDAK di db/backup, kedaluwarsa 7 hari), tidak ada yang tercatat otomatis
+- [ ] BELUM dikompilasi/dites di HP: MizanNotifService/Plugin/Store.java, daftar nama paket aplikasi bank/e-wallet (dari ingatan, mungkin ada yang keliru; user bisa menambah paket sendiri), perilaku NotificationListenerService di berbagai merek HP (battery optimization bisa mematikan service)
+- [ ] Kebijakan privasi (play-store/privacy-policy.html) sudah ditambah bagian izin, isi email kontak sebelum dipakai
+
+Status v1.4.1 (versionCode 7):
+- [x] Logo baru (cincin + titik, #2761e9) menggantikan logo lama di SEMUA tempat: www/logo.png, logo-white.png (tombol tengah), icon-192/512, play-store/icon-512, mipmap launcher (legacy, round, adaptive foreground), splash semua densitas, dan ikon notifikasi monokrom `ic_stat_icon_config_sample` (+ `smallIcon` di capacitor.config.json). Sumber asli: JPEG 2048px, diekstrak ke alpha PNG lewat kanal merah.
+- [x] Urutan buka: splash web 1,4 dtk -> layar kunci muncul saat splash memudar (AppLock.init dipanggil dari boot di fitur.js, bukan langsung setelah load)
+
+Status v1.4 (versionCode 6):
+- [x] Anggaran per kategori + total (riwayat per bulan, amt 0 = dihapus mulai bulan itu), bar hijau/kuning/merah, peringatan toast saat transaksi BARU melewati 80%/100%, kartu di Dashboard, halaman `bud`
+- [x] Kunci PIN 4/6 digit (PBKDF2 120k, disimpan di localStorage `mizan-lock`, TIDAK di db/backup), sidik jari via plugin `MizanSecurity` (framework BiometricPrompt, Android 9+), lockout bertahap setelah 5x salah, kunci otomatis (langsung/30dtk/1/5 menit) + penutup logo di recents, `AppLock.holdOff(detik)` supaya kamera/izin/share tidak memicu kunci, opsi FLAG_SECURE, Lupa PIN = hapus data (ketik HAPUS)
+- [x] Backup otomatis: user memilih folder sekali (plugin `MizanBackup`, Storage Access Framework), file `mizan-auto-YYYY-MM-DD.json`, simpan 7 terakhir, jalan saat app dibuka/ditutup bila sudah waktunya (1/3/7 hari); banner Dashboard bila >7 hari belum backup. File TIDAK dienkripsi.
+- [x] Perbaikan: kotak centang ber-`data-act` tidak berfungsi (termasuk "Utamakan offline" di v1.3.1), atribut `hidden` kalah oleh CSS (`[hidden]{display:none!important}`)
+- [ ] BELUM dikompilasi/dites di HP: MizanSecurityPlugin.java, MizanBackupPlugin.java (SAF + rotasi), BiometricPrompt, FLAG_SECURE. Dites di browser dengan plugin disimulasikan (43 pemeriksaan).
+
+Status v1.3 (versionCode 4):
+- [x] Input suara: tahan tombol logo (>=380 ms) untuk bicara, lepas untuk proses, geser ke atas untuk batal; ketuk sebentar tetap membuka menu; mode ketuk lewat menu "Catat dengan suara" (aksesibilitas). Backend: plugin native `android/app/src/main/java/com/dompetku/app/MizanSpeechPlugin.java` (SpeechRecognizer id-ID, izin RECORD_AUDIO, `<queries>` RecognitionService), cadangan Web Speech API untuk browser. Hasil SELALU lewat preview, simpan hanya setelah user menekan Simpan.
+- [x] Parser: nominal kata/angka/slang (15 ribu, 15k, lima belas rebu, 2,5 juta, satu juta lima ratus), tanggal (kemarin, tanggal 5 desember, 2 hari lalu), jenis (4 tipe Mizan), kategori lewat `findCategory` (kini cocok imbuhan ringan). Ambigu = dikosongkan + pesan, bukan ditebak. Struktur data transaksi TIDAK berubah (tidak ada metode bayar/kategori pemasukan di model).
+- [x] Tombol back Android lewat `window.__mizanBack()` dipanggil dari `MainActivity` (tutup suara/dialog/menu/sub-halaman dulu)
+- [x] UI: hero cash flow + kartu pemasukan/pengeluaran, transisi halaman, angka tween, grafik animasi, dialog jadi bottom sheet di HP, toast sukses + Batalkan, pengaman ketuk ganda setelah simpan, tombol tengah 62px
+- [ ] BELUM dikompilasi/dites di HP: plugin Java (tidak ada Android SDK di sandbox), izin mikrofon runtime, SpeechRecognizer id-ID, paket offline, `Capacitor.Plugins.MizanSpeech.addListener` untuk teks sementara/level suara (kalau gagal, suara tetap jalan tanpa teks live)
+- [ ] iPhone: belum dikerjakan (Web Speech API cadangan sudah ada, tapi proyek iOS belum dibuat)
+
+Status v1.2 (versionCode 3):
+- [x] Transaksi berulang (harian/bulanan), satu tombol Catat, ada Batalkan, penanda "Sudah dicatat"
+- [x] Target tabungan per bulan dengan riwayat target (mengubah target tidak mengubah bulan lalu), tampil "Meleset RpX"
+- [x] Cari transaksi (semua bulan), cari kategori (nama + kata kunci), cari di form catat kalau kategori > 6
+- [x] Editor kategori: nama, warna, kata kunci (chip, bisa tambah/hapus/kembalikan bawaan)
+- [x] Notifikasi custom: judul, kalimat, suara (4 nada bawaan di `android/app/src/main/res/raw`, Senyap, Bawaan HP) lewat channel per suara
+- [x] Foto struk dari kamera (`<input capture>` + izin CAMERA), foto besar diperkecil sebelum OCR
+- [x] Ukuran font (slider 80-160%, `--fs`, localStorage `mizan-fs`)
+- [x] Nav baru + popup tengah, Setelan jadi menu Kelola
+- [x] Dites di browser (Playwright, viewport HP + desktop, data format lama)
+- [ ] BELUM dites di HP: kamera (izin runtime + FileProvider), nada & channel notifikasi, notifikasi terjadwal tepat waktu, status bar, tombol back
+- [ ] App ID masih `com.dompetku.app`, putuskan sebelum upload ke Play Store
+
+Setelah mengubah `www/`, jalankan `npx cap sync android`.
+
+Yang mau saya kerjakan sekarang: [tulis di sini / paste error]
+
+Aturan: jangan merusak data user. Kalau token/limit hampir habis, berikan file terakhir yang bisa jalan plus prompt ini dalam versi terbaru.

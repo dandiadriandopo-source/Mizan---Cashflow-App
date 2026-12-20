@@ -1,0 +1,82 @@
+// Mizan - Dompet/akun. Data: db.wallets=[{id,name,color,init,kw?}], tx.w = id dompet, transfer = {type:'transfer',w:dari,w2:ke,amt}.
+// Dompet pertama = dompet utama: transaksi lama tanpa field `w` dihitung ke sana. Transfer tidak masuk pemasukan/pengeluaran/arus kas.
+const wallets=()=>db.wallets||[];
+const defWallet=()=>wallets()[0]?.id||'';
+const wal=id=>wallets().find(w=>w.id==id);
+const walOf=t=>t.w&&wal(t.w)?t.w:defWallet();
+const flowOf=t=>t.type=='income'||t.type=='withdraw'?t.amt:t.type=='expense'||t.type=='save'?-t.amt:0;
+function flowsFor(id){let s=0;for(const t of db.tx){if(t.type=='transfer'){if(t.w==id)s-=t.amt;if(t.w2==id)s+=t.amt}else if(walOf(t)==id)s+=flowOf(t)}return s}
+const balance=id=>(wal(id)?.init||0)+flowsFor(id);
+const totalBalance=()=>wallets().reduce((s,w)=>s+balance(w.id),0);
+const lastWal=()=>{try{const v=localStorage.getItem('mizan-lastwal');return v&&wal(v)?v:''}catch{return''}};
+const setLastWal=v=>{try{localStorage.setItem('mizan-lastwal',v)}catch{}};
+const nextColor=()=>PALETTE[wallets().length%PALETTE.length];
+function fillWal(sel,wrap,val){
+ const ws=wallets();$(wrap).hidden=!ws.length;if(!ws.length)return;
+ $(sel).innerHTML=ws.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('');
+ $(sel).value=val&&wal(val)?val:(lastWal()||defWallet());
+}
+const money=n=>`<span class="${n<0?'neg':''}">${rp(n)}</span>`;
+
+/* ---------- tampilan ---------- */
+function walletStrip(){
+ const ws=wallets();
+ if(!ws.length)return db.tx.length>=3?card('Dompet','<div class="empty">Pisahkan uangmu per dompet (Cash, Bank, GoPay) dan lihat saldo masing-masing.<br><button class="primary" data-view="wal">Atur dompet</button></div>','','wide'):'';
+ return card('Dompet',`<div class="wtot"><small>Total saldo</small><b class="n">${money(totalBalance())}</b></div><div class="wstrip">${ws.map(w=>`<div class="wtile" style="--c:${w.color}"><i></i><small>${esc(w.name)}</small><b>${money(balance(w.id))}</b></div>`).join('')}</div>`,'<button class="soft sm" data-view="wal">Kelola</button>','wide');
+}
+function walView(){
+ const ws=wallets(),SEEDS=['Cash','Bank','GoPay','OVO','DANA','ShopeePay'];
+ return`<div class="stack">${card('Dompet & saldo',ws.length?`<div class="wtot big"><small>Total saldo</small><b class="n">${money(totalBalance())}</b></div>
+  ${ws.map((w,i)=>`<div class="brow"><div class="rt"><div class="d"><b><i class="dot" style="background:${w.color}"></i>${esc(w.name)}${i==0?' <em class="tag">Utama</em>':''}</b><span>Saldo ${rp(balance(w.id))}</span></div><button class="soft sm" data-act="waledit" data-id="${w.id}">Atur</button></div></div>`).join('')}
+  <div class="acts" style="margin-top:12px"><button class="soft" data-act="trfnew" ${ws.length<2?'disabled title="Butuh minimal 2 dompet"':''}>Pindahkan saldo</button><button class="add" data-act="walnew">+ Dompet</button></div>
+  <p class="muted" style="margin:12px 0 0">Transaksi lama yang belum punya dompet dihitung ke dompet <b>Utama</b>. Ubah lewat mengedit transaksinya, atau jadikan dompet lain sebagai utama di menu Atur.</p>`
+  :`<p class="muted" style="margin:0 0 10px">Buat dompet untuk melihat saldo per akun. Pilih salah satu untuk mulai:</p><div class="chips">${SEEDS.map(s=>`<button type="button" class="chip pick" data-act="walseed" data-v="${s}">${s}</button>`).join('')}</div><button class="soft" data-act="walnew" style="margin-top:6px">Dompet lain…</button>`,'')}
+ ${ws.length?card('Transfer terakhir',rows(db.tx.filter(t=>t.type=='transfer').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5))):''}</div>`;
+}
+let walEdit=null;
+function openWal(w,seed){
+ walEdit=w?.id||null;$('#waltitle').textContent=w?'Atur dompet':'Dompet baru';
+ $('#walname').value=w?.name||seed||'';$('#walcolor').value=w?.color||nextColor();$('#walkw').value=w?.kw||'';
+ $('#walbal').value=w?balance(w.id).toLocaleString('id-ID'):'';$('#walbal').placeholder='0';$('#walerr').textContent='';
+ $('#walbal').closest('label').firstChild.textContent=w?'Saldo sekarang (Rp), ubah untuk menyesuaikan':'Saldo sekarang (Rp)';
+ $('#walmain').hidden=!w||wallets()[0]?.id==w.id;$('#waldel').hidden=!w;$('#waldlg').showModal();
+}
+ACTS.walnew=()=>openWal(null);
+ACTS.walseed=b=>openWal(null,b.dataset.v);
+ACTS.waledit=b=>openWal(wal(b.dataset.id));
+FORMS.walform=()=>{
+ const name=$('#walname').value.trim().slice(0,30),bal=+$('#walbal').value.replace(/\D/g,'')||0;
+ if(!name)return $('#walerr').textContent='Beri nama dompet dulu.';
+ if(wallets().some(w=>w.id!=walEdit&&w.name.toLowerCase()==name.toLowerCase()))return $('#walerr').textContent='Nama dompet sudah dipakai.';
+ const kw=$('#walkw').value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).join(','),color=$('#walcolor').value;
+ const ws=(db.wallets=wallets());
+ if(walEdit){const w=wal(walEdit);w.name=name;w.color=color;if(kw)w.kw=kw;else delete w.kw;
+  if($('#walbal').value!==''&&bal!==balance(w.id))w.init=bal-flowsFor(w.id)}   // "saldo sekarang" -> hitung saldo awal agar cocok
+ else{const w={id:uid(),name,color,init:bal};if(kw)w.kw=kw;ws.push(w)}
+ persist();$('#waldlg').close();render();toast('Dompet disimpan',null,'ok');
+};
+ACTS.walmain=()=>{const w=wal(walEdit);if(!w||!confirm(`Jadikan “${w.name}” dompet utama? Transaksi lama tanpa dompet akan dihitung ke dompet ini.`))return;
+ db.wallets=[w,...wallets().filter(x=>x.id!=w.id)];persist();$('#waldlg').close();render()};
+ACTS.waldel=()=>{const w=wal(walEdit);if(!w)return;
+ if(db.tx.some(t=>t.w==w.id||t.w2==w.id))return alert('Dompet ini masih dipakai di transaksi. Pindahkan atau hapus transaksinya dulu.');
+ if(wallets()[0].id==w.id&&db.tx.some(t=>!t.w&&t.type!='transfer'))return alert('Ini dompet utama dan masih ada transaksi lama tanpa dompet. Jadikan dompet lain sebagai utama dulu.');
+ if(!confirm(`Hapus dompet “${w.name}”?`))return;
+ db.wallets=wallets().filter(x=>x.id!=w.id);(db.rec||[]).forEach(r=>{if(r.w==w.id)delete r.w});persist();$('#waldlg').close();render()};
+/* ---------- transfer antar dompet ---------- */
+let trfEdit=null;
+function openTransfer(t){
+ trfEdit=t?.id||null;const ws=wallets(),o=ws.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('');
+ $('#trffrom').innerHTML=o;$('#trfto').innerHTML=o;
+ $('#trffrom').value=t?.w||defWallet();$('#trfto').value=t?.w2||(ws.find(w=>w.id!=(t?.w||defWallet()))||{}).id;
+ $('#trfamt').value=t?t.amt.toLocaleString('id-ID'):'';$('#trfdate').value=t?.date||today;$('#trfnote').value=t?.note||'';$('#trferr').textContent='';
+ $('#trftitle').textContent=t?'Ubah transfer':'Pindahkan saldo';$('#trfdel').hidden=!t;$('#trfdlg').showModal();
+}
+ACTS.trfnew=()=>{if(wallets().length<2)return alert('Buat minimal 2 dompet dulu.');openTransfer(null)};
+FORMS.trfform=()=>{
+ const a=+$('#trfamt').value.replace(/\D/g,''),f=$('#trffrom').value,to=$('#trfto').value,d=$('#trfdate').value;
+ if(f==to)return $('#trferr').textContent='Dompet asal dan tujuan harus berbeda.';
+ if(!a)return $('#trferr').textContent='Nominal harus lebih dari 0.';if(!d)return $('#trferr').textContent='Isi tanggal dulu.';
+ const t={id:trfEdit||uid(),type:'transfer',amt:a,date:d,note:$('#trfnote').value.trim().slice(0,100),w:f,w2:to};
+ db.tx=db.tx.filter(x=>x.id!=t.id).concat(t);persist();$('#trfdlg').close();render();toast('Saldo dipindahkan',null,'ok');
+};
+ACTS.trfdel=()=>{if(!trfEdit||!confirm('Hapus transfer ini?'))return;db.tx=db.tx.filter(x=>x.id!=trfEdit);persist();$('#trfdlg').close();render()};

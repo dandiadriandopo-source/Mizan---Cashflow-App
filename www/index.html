@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mizan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Mizan</title>
+<script>try{const t=localStorage.getItem('mizan-theme');if(t=='dark'||(t!='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch{}try{const f=+localStorage.getItem('mizan-fs');if(f>=.8&&f<=1.6)document.documentElement.style.setProperty('--fs',f)}catch{}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash"><img src="logo.png" alt="" width="104" height="104"><b>Mizan</b><span>Catat, seimbangkan, tenang.</span></div>
+<div id="statusbg"></div>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><img src="logo.png" alt="" width="36" height="36">Mizan</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="cta" id="cta"><button class="soft white" data-act="voice" aria-label="Catat dengan suara"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Suara</button><button class="soft white" data-scan><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan struk</button><button class="add" data-add><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Catat</button></div>
+  </header>
+  <div class="bar-month" id="barmonth">
+    <div class="tl"><button class="soft" id="back" data-view="pref" hidden>‹ Setelan</button><h1 id="title">Dashboard</h1></div>
+    <div class="month">
+      <button data-month="-1" aria-label="Bulan sebelumnya">‹</button>
+      <button type="button" class="perbtn" id="perbtn" data-act="peropen" aria-label="Pilih periode" aria-haspopup="dialog"><span id="perlbl"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+      <button data-month="1" aria-label="Bulan berikutnya">›</button>
+    </div>
+  </div>
+  <main id="view"></main>
+</div>
+
+<nav id="tabbar" aria-label="Menu utama"></nav>
+<div id="scrim"></div>
+<div id="fabmenu" role="menu" aria-hidden="true">
+  <button role="menuitem" style="--i:0" data-act="cam"><i class="ic" id="ic-cam"></i>Foto struk</button>
+  <button role="menuitem" style="--i:1" data-act="gal"><i class="ic" id="ic-gal"></i>Scan dari galeri</button>
+  <button role="menuitem" style="--i:2" data-add><i class="ic" id="ic-pen"></i>Catat manual</button>
+  <button role="menuitem" style="--i:3" data-act="quick"><i class="ic" id="ic-rec"></i>Transaksi berulang</button>
+  <button role="menuitem" style="--i:4" data-act="voice"><i class="ic" id="ic-mic"></i>Catat dengan suara</button>
+</div>
+<div id="vscrim"></div>
+<div id="voice" role="status" aria-live="polite" hidden>
+  <div class="vcard">
+    <div class="vwave" id="vwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="vload" aria-hidden="true"><i></i><i></i><i></i></div>
+    <b id="vstate"></b>
+    <p id="vtext" class="ph"></p>
+    <small id="vhint"></small>
+    <div class="vacts" id="vacts"></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dlg">
+  <form id="form">
+    <div class="h"><h2 id="ftitle"></h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <div id="voiceinfo" class="vinfo" hidden><small id="vlbl">Terdengar</small><b id="vheard"></b><p id="vmsg"></p></div>
+    <div id="scaninfo" hidden><img id="preview" alt="Bukti bayar"><p id="scanmsg"></p></div>
+    <div class="seg full" id="types"></div>
+    <label>Nominal (Rp)<input id="amt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <div class="chips" id="amtchips"></div>
+    <label id="catwrap">Kategori<input type="search" id="catq2" placeholder="Cari kategori..." hidden><select id="cat"></select></label>
+    <label id="walwrap" hidden>Dompet<select id="wal"></select></label>
+    <label>Tanggal<input type="date" id="date" required></label>
+    <label>Catatan (opsional)<input id="note" maxlength="100" placeholder="Misal: makan siang"></label>
+    <p class="err" id="err" role="alert"></p>
+    <button class="primary">Simpan</button>
+  </form>
+</dialog>
+
+<dialog id="quick"></dialog>
+
+<dialog id="recdlg">
+  <form id="recform">
+    <div class="h"><h2 id="rtitle"></h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Nama<input id="rname" maxlength="60" placeholder="Misal: Wifi bulanan" required></label>
+    <div class="seg full" id="rtypes" style="margin-top:13px"></div>
+    <label>Nominal (Rp)<input id="ramt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <label id="rcatwrap">Kategori<select id="rcat"></select></label>
+    <label>Berulang<div class="seg" id="revery"></div></label>
+    <label id="rwalwrap" hidden>Dompet<select id="rwal"></select></label>
+    <label id="rdaywrap">Tanggal tiap bulan (opsional)<input id="rday" type="number" inputmode="numeric" min="1" max="31" placeholder="Misal: 5"></label>
+    <p class="err" id="rerr" role="alert"></p>
+    <button class="primary">Simpan</button>
+  </form>
+</dialog>
+
+<dialog id="goaldlg">
+  <form id="goalform">
+    <div class="h"><h2>Target tabungan</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Target nabung per bulan (Rp)<input id="goalamt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <p class="muted" id="goalhint"></p>
+    <p class="err" id="goalerr" role="alert"></p>
+    <button class="primary">Simpan target</button>
+    <button type="button" class="soft neg" id="goalclear" data-act="goalclear" style="width:100%;margin-top:8px">Hapus target</button>
+  </form>
+</dialog>
+
+<dialog id="buddlg">
+  <form id="budform">
+    <div class="h"><h2 id="budtitle">Anggaran</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Batas pengeluaran per bulan (Rp)<input id="budamt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <p class="muted" id="budhint"></p>
+    <p class="err" id="buderr" role="alert"></p>
+    <button class="primary">Simpan anggaran</button>
+    <button type="button" class="soft neg" id="budclear" data-act="budclear" style="width:100%;margin-top:8px">Hapus anggaran</button>
+  </form>
+</dialog>
+
+<dialog id="perdlg" aria-label="Pilih periode"></dialog>
+
+<dialog id="waldlg">
+  <form id="walform">
+    <div class="h"><h2 id="waltitle">Dompet</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Nama dompet<input id="walname" maxlength="30" placeholder="Misal: Cash, BCA, GoPay" required></label>
+    <label>Saldo sekarang (Rp)<input id="walbal" class="money" inputmode="numeric" placeholder="0"></label>
+    <label>Warna<input type="color" id="walcolor"></label>
+    <label>Nama lain untuk input suara (opsional, pisahkan koma)<input id="walkw" maxlength="60" placeholder="Misal: tunai, kas"></label>
+    <p class="err" id="walerr" role="alert"></p>
+    <button class="primary">Simpan</button>
+    <div class="acts" style="margin-top:8px"><button type="button" class="soft" id="walmain" data-act="walmain" hidden>Jadikan utama</button><button type="button" class="soft neg" id="waldel" data-act="waldel" hidden>Hapus dompet</button></div>
+  </form>
+</dialog>
+
+<dialog id="trfdlg">
+  <form id="trfform">
+    <div class="h"><h2 id="trftitle">Pindahkan saldo</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Dari dompet<select id="trffrom"></select></label>
+    <label>Ke dompet<select id="trfto"></select></label>
+    <label>Nominal (Rp)<input id="trfamt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <label>Tanggal<input type="date" id="trfdate" required></label>
+    <label>Catatan (opsional)<input id="trfnote" maxlength="100" placeholder="Misal: tarik tunai ATM"></label>
+    <p class="err" id="trferr" role="alert"></p>
+    <button class="primary">Simpan</button>
+    <button type="button" class="soft neg" id="trfdel" data-act="trfdel" style="width:100%;margin-top:8px" hidden>Hapus transfer</button>
+  </form>
+</dialog>
+
+<dialog id="lock" aria-label="Kunci Mizan">
+  <button type="button" class="lx" id="lx" data-act="lockclose" aria-label="Batal" hidden>✕</button>
+  <img class="llogo" src="logo.png" alt="" width="64" height="64">
+  <h2 id="lt"></h2>
+  <p class="muted" id="ls"></p>
+  <div class="seg" id="llen" hidden><button type="button" data-act="locklen" data-v="4">4 digit</button><button type="button" data-act="locklen" data-v="6">6 digit</button></div>
+  <div class="ldots" id="ld" role="status"></div>
+  <p class="err" id="le" role="alert"></p>
+  <div class="lpad" id="lpad"></div>
+  <button type="button" class="soft" id="lforgot" data-act="lockforgot" hidden>Lupa PIN?</button>
+</dialog>
+
+<dialog id="catdlg">
+  <form id="catedit">
+    <div class="h"><h2>Ubah kategori</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Nama<input id="cename" maxlength="40" required></label>
+    <label>Warna<input type="color" id="cecolor"></label>
+    <label>Kata kunci untuk scan otomatis</label>
+    <div class="chips" id="cechips"></div>
+    <div class="inline"><input id="cekw" placeholder="Ketik lalu tekan Enter" maxlength="40" autocomplete="off"><button type="button" class="add" data-act="kwadd">Tambah</button></div>
+    <div class="acts" style="margin-top:8px"><button type="button" class="soft" id="cereset" data-act="kwreset" hidden>Kembalikan bawaan</button></div>
+    <p class="err" id="ceerr" role="alert"></p>
+    <button class="primary">Simpan</button>
+  </form>
+</dialog>
+
+<input type="file" id="scanfile" accept="image/*" hidden>
+<input type="file" id="camfile" accept="image/*" capture="environment" hidden>
+<dialog id="busy"><div class="spin"></div><b>Membaca bukti bayar...</b><p class="muted">Diproses di perangkatmu, gambar tidak dikirim ke mana pun.</p><button class="soft" id="cancel">Batal, isi manual</button></dialog>
+<script src="scan.js"></script>
+<script src="speech-parse.js"></script>
+<script src="app.js"></script>
+<script src="voice.js"></script>
+<script src="anggaran.js"></script>
+<script src="keamanan.js"></script>
+<script src="periode.js"></script>
+<script src="grafik.js"></script>
+<script src="dompet.js"></script>
+<script src="notif-bank.js"></script>
+<script src="fitur.js"></script>
+</body>
+</html>
