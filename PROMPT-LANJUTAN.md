@@ -14,6 +14,13 @@ Konteks:
 - Desain: #2563eb, background #f4f5f8, kartu putih radius 19px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
+Status v1.5.1 (versionCode 9):
+- [x] Perbaikan nominal notifikasi: `notifAmounts()` (speech-parse.js) hanya mengambil angka berawalan Rp/IDR; saldo akhir ("saldo Rp..", "sisa saldo"), biaya admin, nomor rekening/referensi tidak pernah jadi nominal; "transfer saldo senilai Rp600.000" tetap dikenali sebagai nominal. Regex `\brp\b` salah untuk "Rp600" (p dan angka sama-sama karakter kata): pakai `rp(?![a-z])`.
+- [x] Saldo dompet vs cash flow: form dompet menanyakan "Saldo awal / Koreksi saldo" (hanya saldo dompet berubah) vs "Catat pemasukan/pengeluaran" (membuat transaksi, mengubah cash flow). Dashboard: kartu utama = "Total saldo" bila ada dompet (chip: Arus kas periode, Nabung bersih), kalau belum ada dompet = "Arus kas <periode>"; tombol ⓘ menjelaskan.
+- [x] Aplikasi notifikasi tambahan punya nama tampilan (cfg.labels), label sumber di usulan.
+- [x] Widget layar utama + pintasan tekan-lama ikon "Catat suara": `MizanWidgetProvider`, `MainActivity.ACTION_VOICE` / `pendingAction`, `MizanSpeech.launchAction`, JS `Launch` (fitur.js). Widget TIDAK merekam sendiri (batasan Android): satu ketukan membuka Mizan langsung mendengarkan (mode ketuk), setelah PIN/sidik jari bila aktif (event `mizan-unlocked`).
+- [ ] BELUM dikompilasi/dites di HP: widget (resource XML sudah divalidasi sintaksnya), pintasan ikon, `onNewIntent`.
+
 Status v1.5 (versionCode 8):
 - [x] Periode global (`Period`): bulan, 3/6 bulan, tahun ini, semua data, rentang bebas; panah menggeser; Dashboard, grafik, KPI, dan daftar transaksi ikut. Anggaran/target tetap bulanan (bulan jangkar = bulan akhir rentang). Bandingkan: periode sebelumnya / tahun lalu (▲▼ di KPI & kategori, garis pembanding di grafik kumulatif)
 - [x] Kategori: bar bertumpuk + keterangan (kategori <3% digabung "Lainnya"), donut, treemap, kalimat ringkasan, ketuk = sorot, ketuk lagi = lihat transaksinya; kartu "Pengeluaran per bulan" untuk rentang >=2 bulan

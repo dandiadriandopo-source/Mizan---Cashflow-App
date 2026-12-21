@@ -177,11 +177,25 @@ window.__mizanBack=()=>{
  return false};
 new MutationObserver(()=>{const e=$('#vstatus');if(e&&e.textContent=='memeriksa…')Voice.status().then(t=>{const x=$('#vstatus');if(x)x.textContent=t})}).observe($('#view'),{childList:true});
 
+/* ===== Widget / pintasan ikon "Catat suara": buka app langsung dalam keadaan mendengarkan ===== */
+const Launch=(()=>{
+ let waiting=false;
+ const go=()=>setTimeout(()=>{if(!Voice.active())ACTS.voice()},400);
+ async function check(){
+  if(!native())return;
+  try{const r=await window.Capacitor.nativePromise('MizanSpeech','launchAction');
+   if(r?.action=='voice'){if(AppLock.isLocked())waiting=true;else go()}}catch{}
+ }
+ window.addEventListener('mizan-unlocked',()=>{if(waiting){waiting=false;go()}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ return{check};
+})();
+
 /* ===== Boot ===== */
 for(const[k,v]of[['cam','cam'],['gal','gal'],['pen','pen'],['rec','rec'],['mic','mic']])$('#ic-'+k).innerHTML=svg(ICON[v]);
 applyTheme();
 // Urutan buka: splash (1,4 dtk) -> layar kunci muncul tepat saat splash memudar -> isi. Isi tidak pernah terlihat di antaranya.
 load().then(ok=>{
  if(ok){AppLock.applySecure();render();if(db.rem?.length)syncReminders();setTimeout(()=>Backup.maybe(),4000)}
- setTimeout(()=>{if(ok)AppLock.init();$('#splash')?.classList.add('gone')},ok?1400:0)});
+ setTimeout(()=>{if(ok){AppLock.init();Launch.check()}$('#splash')?.classList.add('gone')},ok?1400:0)});
 if('serviceWorker' in navigator&&!window.Capacitor?.isNativePlatform?.()&&location.protocol!='file:')navigator.serviceWorker.register('sw.js');

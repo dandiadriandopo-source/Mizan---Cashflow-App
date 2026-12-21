@@ -389,3 +389,12 @@ button[disabled]{opacity:.45;pointer-events:none}
 .month .perbtn{flex:1;width:auto;height:38px;border-radius:99px;background:var(--p);margin:0 6px;font-size:calc(14px*var(--fs));font-weight:600;color:var(--t)}
 .month .perbtn svg{width:16px;height:16px}
 .tm small{color:#fff}
+
+/* v1.5.1 */
+.hero .hl{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ibtn{border:0;background:none;color:inherit;opacity:.75;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;padding:0;flex:none}
+.ibtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.card .ibtn,.c:not(.hero) .ibtn{color:var(--m)}
+.chips2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chips2 .chipw{margin-top:0}
+#walmodebox{margin-top:10px}
+#infodlg .h{margin-bottom:8px}

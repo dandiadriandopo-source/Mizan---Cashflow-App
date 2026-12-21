@@ -59,3 +59,8 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 - **Grafik**: pilih mode lewat tab di atas grafik (Saldo, Batang, Kumulatif, Kalender; Bar, Donut, Treemap). Ketuk kategori untuk menyorot, ketuk lagi untuk melihat transaksinya.
 - **Dompet**: Setelan > Dompet & saldo. Isi “Saldo sekarang” dan Mizan menghitung sisanya. Pindah uang antar dompet pakai “Pindahkan saldo” (bukan transaksi biasa, jadi tidak mengubah pemasukan/pengeluaran).
 - **Usulan dari notifikasi**: Setelan > Catat otomatis dari notifikasi > Aktifkan, lalu aktifkan akses notifikasi untuk Mizan di layar Android yang terbuka dan centang aplikasi bank/e-wallet. Kalau notifikasi sebuah aplikasi tidak muncul, tambahkan nama paketnya manual. Beberapa merek HP mematikan layanan latar belakang: kecualikan Mizan dari penghemat baterai.
+
+## H. Widget "Catat suara" (v1.5.1)
+- Tekan lama layar utama HP > Widget > Mizan > "Catat suara", lalu tempelkan. Atau tekan lama ikon Mizan dan pilih "Catat suara".
+- Satu ketukan membuka Mizan dan langsung mendengarkan. Kalau kunci PIN/sidik jari aktif, masukkan dulu, setelah itu mic otomatis menyala. Android tidak mengizinkan widget merekam sendiri, jadi aplikasinya tetap terbuka sebentar untuk kamu cek dan simpan hasilnya.
+- Saldo dompet vs cash flow: mengisi saldo dompet = saldo awal (tidak dihitung pemasukan). Pilih "Catat pemasukan" kalau uang itu memang penghasilan bulan ini.
