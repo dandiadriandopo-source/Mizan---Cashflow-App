@@ -8,30 +8,41 @@ const INC_STRONG=/\b(menerima|diterima|terima|dana masuk|uang masuk|saldo masuk|
 const EXP_STRONG=/\b(transfer keluar|berhasil transfer|transfer ke|pembayaran|pembelian|belanja|bayar|debit|tarik tunai|kirim uang|dikirim ke|pengeluaran|purchase|payment)\b/i;
 const TOPUP=/\b(top[- ]?up|isi saldo)\b/i;
 function parseNotif(n){
- const src=(APPS.find(a=>a[0]==n.pkg)||[,'Notifikasi'])[1];
- // buang bagian yang bukan nominal transaksi: saldo akhir, biaya admin, limit
- let t=`${n.title||''}. ${n.text||''}`.replace(/\s+/g,' ')
-  .replace(/(sisa\s+)?saldo[^.]{0,40}?(rp\.?\s*|idr\s*)[\d.,]+/gi,' ')
-  .replace(/(biaya\s+(admin|layanan|transfer)|admin|fee|limit|poin|kuota)[^.]{0,30}?(rp\.?\s*|idr\s*)[\d.,]+/gi,' ');
+ const lbl=(()=>{try{return JSON.parse(localStorage.getItem('mizan-notif')||'{}').labels||{}}catch{return{}}})();
+ const src=(APPS.find(a=>a[0]==n.pkg)||[])[1]||lbl[n.pkg]||(n.pkg||'').split('.').pop().replace(/^./,c=>c.toUpperCase())||'Notifikasi';
+ const title=(n.title||'').replace(/\s+/g,' ').trim(),full=`${title}. ${n.text||''}`.replace(/\s+/g,' ');
  const date=dstr(new Date(n.at||Date.now()));
- const r=parseSpeech(t,db.cats,date,findCategory,[]);
- r.dateExplicit=false;r.date=date;                               // tanggal = waktu notifikasi masuk
- const iI=t.search(INC_STRONG),iE=t.search(EXP_STRONG);
- let type='';
- if(/\b(menerima|diterima|terima)\b/i.test(t)&&iI>=0)type='income';
+ // 1) NOMINAL: hanya angka berawalan Rp/IDR; saldo akhir, biaya admin, nomor rekening & referensi tidak pernah jadi nominal
+ const A=notifAmounts(full);
+ // 2) teks bersih (tanpa nominal, saldo, nomor referensi/rekening) untuk jenis, kategori, dan keterangan
+ const clean=full
+  .replace(/(?:sisa\s+)?saldo(?!\s+(?:senilai|sebesar|sejumlah|nominal))(?:\s+[\w'’]+){0,3}\s*[:\-=]?\s*(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*/gi,' ')
+  .replace(/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*/gi,' ')
+  .replace(/\b(?:ref(?:erensi)?|no\.?\s*ref|nomor|no|id|trx|rek(?:ening)?|kartu|va)\b\.?\s*(?:number|no\.?|num|id)?\s*[:#]?\s*[A-Za-z0-9\-_.*]{3,}/gi,' ')
+  .replace(/\b\S*\d{5,}\S*\b/g,' ').replace(/\s+/g,' ').trim();
+ const r=parseSpeech(clean,db.cats,date,findCategory,[]);
+ r.amt=A.amt;r.amts=A.amts;r.date=date;r.dateExplicit=false;
+ r.flags={...r.flags};['amtNone','amtBare','amtMany','typeNone','typeTie','typeFromCat'].forEach(k=>delete r.flags[k]);
+ if(A.many)r.flags.amtMany=true;else if(!A.amt)r.flags.amtNone=true;
+ // 3) jenis
+ const iI=clean.search(INC_STRONG),iE=clean.search(EXP_STRONG);let type='';
+ if(/\b(menerima|diterima|terima)\b/i.test(clean)&&iI>=0)type='income';
  else if(iI>=0&&iE<0)type='income';else if(iE>=0&&iI<0)type='expense';
  else if(iI>=0&&iE>=0)type=iI<iE?'income':'expense';
- r.flags={...r.flags};delete r.flags.typeNone;delete r.flags.typeTie;delete r.flags.typeFromCat;
- if(type===''&&TOPUP.test(t)){r.flags.topup=true}
+ if(type===''&&TOPUP.test(clean))r.flags.topup=true;
  r.type=type;if(type!='expense'){r.cat=null;delete r.flags.catUnsure}else if(!r.cat)r.flags.catUnsure=true;
  if(!type&&!r.flags.topup)r.flags.typeNone=true;
- // dompet dari aplikasi sumber
- const hint=src.toLowerCase().split(' '),f=findWallet(hint,db.wallets||[]);if(f.id)r.wallet=f.id;
- // keterangan dari isi notifikasi saja (judul sering generik/berulang), tanpa kata "berhasil"
- const body=(n.text||'').replace(/(sisa\s+)?saldo[^.]{0,40}?(rp\.?\s*|idr\s*)[\d.,]+/gi,' ').replace(/(biaya\s+(admin|layanan|transfer)|admin|fee|limit|poin|kuota)[^.]{0,30}?(rp\.?\s*|idr\s*)[\d.,]+/gi,' ');
- let base=(parseSpeech(body,db.cats,date,findCategory,[]).note||'').replace(/\b(berhasil|sukses)\b/gi,'').replace(/\s+/g,' ').trim();
- if(base.length<4)base=(r.note||n.title||'').replace(/\b(berhasil|sukses)\b/gi,'').replace(/\s+/g,' ').trim();
- r.note=`${src}: ${base}`.replace(/:\s*$/,'').slice(0,100);r.heard=`${n.title||''} ${n.text||''}`.replace(/\s+/g,' ').trim().slice(0,160);
+ // 4) dompet dari aplikasi sumber
+ const f=findWallet(src.toLowerCase().split(' '),db.wallets||[]);if(f.id)r.wallet=f.id;
+ // 5) keterangan: judul kalau informatif ("Transfer Masuk"), kalau tidak ambil dari isi; tambah pihak lawan bila ada
+ const useTitle=title.length>=4&&title.length<=40&&/(transfer|pembayaran|pembelian|top.?up|dana|tarik|setor|belanja|bayar|debit|kredit)/i.test(title);
+ let base=useTitle?title:(r.note||'');
+ base=base.replace(/\b(berhasil|sukses)\b/gi,'').replace(/\s+/g,' ').trim();
+ const cp=full.match(/\b(dari|ke|kepada|oleh)\s+([A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*){0,3})/);
+ if(cp&&!base.toLowerCase().includes(cp[2].toLowerCase()))base+=` ${cp[1].toLowerCase()} ${cp[2]}`;
+ if(base.length<4)base=title||'Transaksi';
+ r.note=`${src}: ${base}`.slice(0,100);
+ r.heard=`${title} ${n.text||''}`.replace(/\s+/g,' ').trim().slice(0,160);
  return{r,src};
 }
 const Inbox=(()=>{
@@ -84,7 +95,7 @@ const Inbox=(()=>{
  ACTS.ngrant=()=>{AppLock.holdOff(180);N('openSettings').catch(()=>{})};
  ACTS.ndisable=async()=>{if(!confirm('Matikan pembacaan notifikasi dan hapus semua usulan yang tersimpan?'))return;setCfg({on:false});jset(IK,[]);try{await N('configure',{on:false,packages:[]});await N('drain')}catch{}render();toast('Pembacaan notifikasi dimatikan')};
  ACTS.napp=t=>{const c=cfg(),p=t.dataset.v,s=new Set(c.pkgs);t.checked?s.add(p):s.delete(p);setCfg({pkgs:[...s]});sync()};
- ACTS.ncustomadd=()=>{const v=($('#ncustom').value||'').trim();if(!/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v))return alert('Nama paket tidak valid. Contoh: com.contoh.aplikasi');setCfg({custom:[...new Set([...cfg().custom,v])]});sync();render()};
+ ACTS.ncustomadd=()=>{const v=($('#ncustom').value||'').trim(),nm=($('#ncustomname').value||'').trim().slice(0,24);if(!/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v))return alert('Nama paket tidak valid. Contoh: com.contoh.aplikasi');const c=cfg();setCfg({custom:[...new Set([...c.custom,v])],labels:{...(c.labels||{}),...(nm?{[v]:nm}:{})}});sync();render()};
  ACTS.ncustomdel=b=>{setCfg({custom:cfg().custom.filter(x=>x!=b.dataset.v)});sync();render()};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshStatus();pull()}});
  setInterval(()=>{if(!document.hidden)pull()},20000);
@@ -96,8 +107,8 @@ const Inbox=(()=>{
   return card('Catat otomatis dari notifikasi',`${st.known&&!st.listener?`<p class="err" role="alert">Izin akses notifikasi belum aktif di Android, jadi belum ada yang terbaca.</p><button class="primary" style="margin:0 0 10px" data-act="ngrant">Buka layar izin</button>`:''}
    <p class="muted" style="margin:0 0 6px">Centang aplikasi yang boleh dibaca:</p>
    ${APPS.map(([p,n])=>`<label class="chk" style="margin:6px 0"><input type="checkbox" ${c.pkgs.includes(p)?'checked':''} data-act="napp" data-v="${p}" aria-label="${n}"><span>${n}<small>${p}</small></span></label>`).join('')}
-   ${c.custom.map(p=>`<div class="row"><div class="d"><b>${esc(p)}</b><span>Aplikasi tambahan</span></div><button data-act="ncustomdel" data-v="${esc(p)}" aria-label="Hapus">✕</button></div>`).join('')}
-   <div class="inline" style="margin-top:8px"><input id="ncustom" placeholder="Nama paket aplikasi lain" autocomplete="off"><button class="soft" data-act="ncustomadd">Tambah</button></div>
+   ${c.custom.map(p=>`<div class="row"><div class="d"><b>${esc((c.labels||{})[p]||p)}</b><span>${esc(p)}</span></div><button data-act="ncustomdel" data-v="${esc(p)}" aria-label="Hapus">✕</button></div>`).join('')}
+   <div class="inline" style="margin-top:8px"><input id="ncustomname" placeholder="Nama (misal SeaBank)" maxlength="24" autocomplete="off" style="flex:.7"><input id="ncustom" placeholder="Nama paket" autocomplete="off"></div><button class="soft" data-act="ncustomadd" style="margin-top:6px">Tambah aplikasi</button>
    <p class="muted" style="margin:10px 0 0">Kalau notifikasi sebuah aplikasi tidak muncul, nama paketnya mungkin berbeda dari daftar ini: tambahkan lewat kolom di atas. Usulan kedaluwarsa setelah 7 hari dan teks singkatnya disimpan di HP sampai kamu catat atau abaikan.</p>
    <div class="acts" style="margin-top:10px"><button class="soft neg" data-act="ndisable">Matikan & hapus usulan</button></div>`);
  }

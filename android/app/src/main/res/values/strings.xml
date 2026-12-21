@@ -4,4 +4,8 @@
     <string name="title_activity_main">Mizan</string>
     <string name="package_name">com.dompetku.app</string>
     <string name="custom_url_scheme">com.dompetku.app</string>
+    <string name="widget_label">Catat suara</string>
+    <string name="widget_desc">Satu ketukan untuk mulai mencatat transaksi dengan suara</string>
+    <string name="shortcut_voice_short">Catat suara</string>
+    <string name="shortcut_voice_long">Catat transaksi dengan suara</string>
 </resources>

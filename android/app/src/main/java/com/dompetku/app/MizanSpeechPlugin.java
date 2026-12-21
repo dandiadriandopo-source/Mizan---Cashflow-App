@@ -40,6 +40,15 @@ public class MizanSpeechPlugin extends Plugin {
     private String lastPartial = "";
     private long lastLevelAt = 0;
 
+    /** Mengambil (dan menghapus) aksi peluncuran dari widget / pintasan ikon. */
+    @PluginMethod
+    public void launchAction(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("action", MainActivity.pendingAction);
+        MainActivity.pendingAction = "";
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void isAvailable(PluginCall call) {
         JSObject r = new JSObject();

@@ -95,6 +95,7 @@ const AppLock=(()=>{
    const r=await check(p);if(r.ok)break;shake();err=r.msg;
   }
   S.locked=false;close();if(window.render)render();
+  window.dispatchEvent(new Event('mizan-unlocked'));
  }
  function lockNow(){
   if(!cfg()||S.locked&&el('lock').open&&el('lock').className=='unlock')return;
@@ -153,7 +154,7 @@ const AppLock=(()=>{
   if(cfg())lockNow();   // tampilkan kunci dulu (isi tidak sempat terlihat), sidik jari menyusul
   else bioCheck().then(()=>{if(view=='pref')render()});
  }
- return{init,applySecure,holdOff,settingsHtml,isOpen:()=>el('lock').open,back:()=>{if(S.cancelable){ACTS.lockclose();return true}return false},cfgOn:()=>!!cfg()};
+ return{init,applySecure,isLocked:()=>S.locked||el('lock').open&&el('lock').className!='cover',holdOff,settingsHtml,isOpen:()=>el('lock').open,back:()=>{if(S.cancelable){ACTS.lockclose();return true}return false},cfgOn:()=>!!cfg()};
 })();
 
 const Backup=(()=>{

@@ -115,11 +115,14 @@
 
 <dialog id="perdlg" aria-label="Pilih periode"></dialog>
 
+<dialog id="infodlg" aria-label="Penjelasan"><div class="h"><h2 id="infotitle"></h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div><p id="infotext" style="line-height:1.6;margin:0 0 6px"></p></dialog>
+
 <dialog id="waldlg">
   <form id="walform">
     <div class="h"><h2 id="waltitle">Dompet</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
     <label>Nama dompet<input id="walname" maxlength="30" placeholder="Misal: Cash, BCA, GoPay" required></label>
-    <label>Saldo sekarang (Rp)<input id="walbal" class="money" inputmode="numeric" placeholder="0"></label>
+    <label id="walballbl">Saldo awal<input id="walbal" class="money" inputmode="numeric" placeholder="0"></label>
+    <div id="walmodebox" hidden><div class="seg full" id="walmode"></div><p class="muted" id="walmodehint"></p></div>
     <label>Warna<input type="color" id="walcolor"></label>
     <label>Nama lain untuk input suara (opsional, pisahkan koma)<input id="walkw" maxlength="60" placeholder="Misal: tunai, kas"></label>
     <p class="err" id="walerr" role="alert"></p>

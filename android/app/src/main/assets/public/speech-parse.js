@@ -150,6 +150,34 @@ function findWallet(low,wallets){
   const ids=[...hit.keys()];
   return{id:ids.length==1?ids[0]:null,many:ids.length>1,idx:ids.length==1?hit.get(ids[0]):[]};
 }
+
+// ---- nominal dari teks notifikasi bank/e-wallet ----
+// Hanya angka berawalan Rp/IDR yang dianggap uang. Nomor rekening, nomor referensi, dan angka polos lain TIDAK pernah jadi nominal.
+function moneyNum(str){
+  let s=String(str).replace(/[.,]+$/,'');
+  const d=s.lastIndexOf('.'),c=s.lastIndexOf(','),cnt=(s.match(/[.,]/g)||[]).length;
+  let dec=-1;
+  if(d>=0&&c>=0)dec=Math.max(d,c);                       // 600.000,00 / 600,000.00 -> pemisah terakhir = desimal
+  else if(cnt==1){const i=Math.max(d,c);if(s.length-i-1<=2)dec=i}   // 1 pemisah + 1-2 digit = desimal; 3 digit = ribuan
+  return Math.round(+((dec>=0?s.slice(0,dec):s).replace(/[.,]/g,''))||0);
+}
+const BAL_BEFORE=/(?:sisa\s+)?(?:saldo|balance)(?!\s+(?:senilai|sebesar|sejumlah|nominal))(?:\s+[\w'’]+){0,3}\s*[:\-=]?\s*$/i;   // "saldo senilai Rp.." = nominal transfer, BUKAN saldo akhir
+const FEE_BEFORE=/(?:biaya|admin|fee|denda|pajak|potongan|poin|kuota|limit|plafon|maksimal|maks)[\w\s]{0,18}[:\-=]?\s*$/i;
+const STRONG_BEFORE=/(?:senilai|sebesar|sejumlah|nominal|jumlah|total|menerima|diterima|dikirim|transfer|pembayaran|pembelian|top\s?up|tarik|setor|dana)\W{0,14}$/i;
+function notifAmounts(text){
+  const t=String(text||'').replace(/\s+/g,' '),re=/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*(\d[\d.,]*)/gi,keep=[];let m;
+  while((m=re.exec(t))){
+    const v=moneyNum(m[1]);if(!(v>0))continue;
+    const before=t.slice(Math.max(0,m.index-36),m.index);
+    if(BAL_BEFORE.test(before)||FEE_BEFORE.test(before))continue;
+    keep.push({v,strong:STRONG_BEFORE.test(before)});
+  }
+  const vals=[...new Set(keep.map(x=>x.v))];
+  if(vals.length==1)return{amt:vals[0],amts:vals,many:false};
+  if(!vals.length)return{amt:0,amts:[],many:false};
+  const st=[...new Set(keep.filter(x=>x.strong).map(x=>x.v))];
+  return st.length==1?{amt:st[0],amts:[st[0]],many:false}:{amt:0,amts:vals,many:true};
+}
 function parseSpeech(text,cats,today,findCat,wallets){
   const heard=String(text||'').trim();
   const raw=normalize(heard).split(' ').filter(Boolean),low=raw.map(w=>w.toLowerCase());
@@ -192,6 +220,6 @@ function parseSpeech(text,cats,today,findCat,wallets){
   out.note=note.slice(0,100);
   return out;
 }
-const api={parseSpeech,findWallet,parseNumber:(t)=>{const l=normalize(t).toLowerCase().split(' ');const p=consume(l,0,new Set());return p?p.value:null}};
+const api={parseSpeech,findWallet,notifAmounts,moneyNum,parseNumber:(t)=>{const l=normalize(t).toLowerCase().split(' ');const p=consume(l,0,new Set());return p?p.value:null}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else Object.assign(root,api);
 })(typeof window!=='undefined'?window:globalThis);
