@@ -58,4 +58,5 @@ const Alerts=(()=>{
   const b=run(today,db.tx.filter(x=>x.id!=t.id)).items.find(f);return b&&b.lv>=a.lv?null:{level:1,text:`${nm(t.cat)} naik ${a.pct}% dibanding tanggal yang sama bulan lalu`}}
  return{card:card_,view:view_,active,digest,riseWarn,run,text,count:()=>active().length};
 })();
-const spendWarn=t=>budgetWarn(t)||Alerts.riseWarn(t);
+// Yang paling gawat dulu. old = isi transaksi sebelum diubah.
+const spendWarn=(t,old)=>[budgetWarn(t,old),walletWarn(t,old),dayWarn(t,old),old?null:Alerts.riseWarn(t)].filter(Boolean).sort((a,b)=>b.level-a.level)[0]||null;

@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "privasi": "node -e \"require('fs').writeFileSync('play-store/privacy-policy.html',require('./www/privasi.js').halaman())\""
   },
   "keywords": [],
   "author": "",

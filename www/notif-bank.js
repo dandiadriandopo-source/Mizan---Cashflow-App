@@ -112,11 +112,12 @@ const Inbox=(()=>{
  const saved=()=>{if(pending){saveItems(items().filter(i=>i.id!=pending));pending=null}};
  /* ---- pengaturan ---- */
  ACTS.nenable=()=>{
-  if(!confirm('Mizan akan MEMBACA notifikasi dari aplikasi bank/e-wallet yang kamu pilih, hanya yang memuat nominal Rupiah (OTP dan kode rahasia diabaikan).\n\n• Diproses di HP, tidak dikirim ke mana pun\n• Usulannya tampil di Mizan, di widget, dan sebagai notifikasi saran (di layar kunci tanpa nominal)\n• Tidak ada yang tercatat otomatis, kamu cek dulu setiap usulan\n• Bisa dimatikan kapan saja\n\nLanjut ke layar izin Android?'))return;
-  setCfg({on:true});sync();render();AppLock.holdOff(180);N('openSettings').catch(()=>alert('Buka Pengaturan > Notifikasi > Akses notifikasi, lalu aktifkan Mizan.'));
+  askNotifConsent(()=>{setCfg({on:true,setuju:PRIVASI.versi,setujuAt:Date.now()});sync();render();openAccess()});
  };
- ACTS.ngrant=()=>{AppLock.holdOff(180);N('openSettings').catch(()=>{})};
- ACTS.ndisable=async()=>{if(!confirm('Matikan pembacaan notifikasi dan hapus semua usulan yang tersimpan?'))return;setCfg({on:false});saveItems([]);try{await N('configure',{on:false,packages:[]});await N('drain')}catch{}render();toast('Pembacaan notifikasi dimatikan')};
+ const openAccess=()=>{AppLock.holdOff(180);N('openSettings').catch(()=>alert('Buka Pengaturan > Notifikasi > Akses notifikasi, lalu aktifkan Mizan.'))};
+ // Layar izin Android tidak pernah dibuka sebelum versi kebijakan yang berlaku disetujui.
+ ACTS.ngrant=()=>cfg().setuju==PRIVASI.versi?openAccess():ACTS.nenable();
+ ACTS.ndisable=async()=>{if(!confirm('Matikan pembacaan notifikasi dan hapus semua usulan yang tersimpan?'))return;setCfg({on:false,setuju:''});saveItems([]);try{await N('configure',{on:false,packages:[]});await N('drain')}catch{}render();toast('Pembacaan notifikasi dimatikan')};
  ACTS.napp=t=>{const c=cfg(),p=t.dataset.v,s=new Set(c.pkgs);t.checked?s.add(p):s.delete(p);setCfg({pkgs:[...s]});sync()};
  FORMS.ncustomform=()=>{const v=($('#ncustom').value||'').trim(),nm=($('#ncustomname').value||'').trim().slice(0,24);if(!/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v))return alert('Nama paket tidak valid. Contoh: com.contoh.aplikasi');const c=cfg();setCfg({custom:[...new Set([...c.custom,v])],labels:{...(c.labels||{}),...(nm?{[v]:nm}:{})}});sync();render()};
  ACTS.ncustomdel=b=>{setCfg({custom:cfg().custom.filter(x=>x!=b.dataset.v)});sync();render()};
@@ -126,7 +127,7 @@ const Inbox=(()=>{
   const c=cfg();
   if(!native())return card('Catat otomatis dari notifikasi','<p class="muted">Fitur ini hanya tersedia di aplikasi Android.</p>');
   if(!c.on)return card('Catat otomatis dari notifikasi',`<p class="muted" style="margin:0 0 10px">Mizan bisa membaca notifikasi bank/e-wallet (“Transfer keluar Rp50.000”) lalu menawarkan “Catat?”. Kamu tetap harus mengecek dan menyimpan sendiri.</p>
-   <ul class="plist"><li>Hanya aplikasi yang kamu centang yang dibaca</li><li>Hanya notifikasi bernominal Rupiah; OTP dan kode rahasia diabaikan</li><li>Diproses di HP, tidak dikirim ke mana pun</li></ul><button class="primary" style="margin:8px 0 0" data-act="nenable">Aktifkan…</button>`);
+   <ul class="plist"><li>Hanya aplikasi yang kamu centang yang dibaca</li><li>Hanya notifikasi bernominal Rupiah; OTP dan kode rahasia diabaikan</li><li>Diproses di HP, tidak dikirim ke mana pun</li></ul><button class="primary" style="margin:8px 0 0" data-act="nenable">Aktifkan…</button><button class="soft" style="margin:8px 0 0;width:100%" data-view="priv">Baca kebijakan privasi</button>`);
   return card('Catat otomatis dari notifikasi',`${st.known&&!st.listener?`<p class="err" role="alert">Izin akses notifikasi belum aktif di Android, jadi belum ada yang terbaca.</p><button class="primary" style="margin:0 0 10px" data-act="ngrant">Buka layar izin</button>`:''}
    <p class="muted" style="margin:0 0 6px">Centang aplikasi yang boleh dibaca:</p>
    ${APPS.map(([p,n])=>`<label class="chk" style="margin:6px 0"><input type="checkbox" ${c.pkgs.includes(p)?'checked':''} data-act="napp" data-v="${p}" aria-label="${n}"><span>${n}<small>${p}</small></span></label>`).join('')}
@@ -136,5 +137,5 @@ const Inbox=(()=>{
    <div class="acts" style="margin-top:10px"><button class="soft neg" data-act="ndisable">Matikan & hapus usulan</button></div>`);
  }
  setTimeout(()=>{sync();refreshStatus();pull()},1500);
- return{card:card_,view:view_,settingsHtml,saved,open,forWidget,wipe,on:()=>cfg().on,count:()=>items().length};
+ return{card:card_,view:view_,settingsHtml,saved,pending:()=>!!pending,open,forWidget,wipe,on:()=>cfg().on,count:()=>items().length};
 })();

@@ -19,8 +19,6 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -101,61 +99,8 @@ public class MizanBackupPlugin extends Plugin {
                     String treeId = DocumentsContract.getTreeDocumentId(tree);
                     Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, treeId);
 
-                    // Daftar file backup otomatis yang sudah ada
-                    List<String[]> existing = new ArrayList<String[]>(); // {documentId, displayName}
-                    Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId);
-                    Cursor c = cr.query(
-                        children,
-                        new String[] { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME },
-                        null,
-                        null,
-                        null
-                    );
-                    if (c != null) {
-                        try {
-                            while (c.moveToNext()) {
-                                String id = c.getString(0);
-                                String nm = c.getString(1);
-                                if (nm != null && MizanText.backupSeries(name).equals(MizanText.backupSeries(nm))) existing.add(new String[] { id, nm });
-                            }
-                        } finally {
-                            c.close();
-                        }
-                    }
-                    // Backup hari yang sama ditimpa
-                    for (String[] e : new ArrayList<String[]>(existing)) {
-                        if (e[1].equals(name)) {
-                            try {
-                                DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, e[0]));
-                            } catch (Exception ignored) {
-                            }
-                            existing.remove(e);
-                        }
-                    }
-                    Uri created = DocumentsContract.createDocument(cr, parent, "application/json", name);
-                    if (created == null) throw new IllegalStateException("Folder tidak bisa dibuat file");
                     byte[] bytes = data.getBytes(StandardCharsets.UTF_8);
-                    OutputStream os = cr.openOutputStream(created, "wt");
-                    if (os == null) throw new IllegalStateException("File backup tidak bisa ditulis");
-                    try {
-                        os.write(bytes);
-                        os.flush();
-                    } finally {
-                        os.close();
-                    }
-                    // Hapus yang terlama, sisakan (keep - 1) lama + 1 baru
-                    Collections.sort(existing, new Comparator<String[]>() {
-                        @Override
-                        public int compare(String[] a, String[] b) {
-                            return b[1].compareTo(a[1]); // terbaru dulu
-                        }
-                    });
-                    for (int i = Math.max(0, keep - 1); i < existing.size(); i++) {
-                        try {
-                            DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, existing.get(i)[0]));
-                        } catch (Exception ignored) {
-                        }
-                    }
+                    MizanBackupWriter.save(new SafFolder(cr, tree, treeId, parent), name, bytes, keep);
                     JSObject r = new JSObject();
                     r.put("name", name);
                     r.put("size", bytes.length);
@@ -167,6 +112,81 @@ public class MizanBackupPlugin extends Plugin {
                 }
             }
         });
+    }
+
+    /** Folder pilihan user lewat Storage Access Framework. */
+    private static final class SafFolder implements MizanBackupWriter.Folder {
+        private final ContentResolver cr;
+        private final Uri tree;
+        private final String treeId;
+        private final Uri parent;
+
+        SafFolder(ContentResolver cr, Uri tree, String treeId, Uri parent) {
+            this.cr = cr;
+            this.tree = tree;
+            this.treeId = treeId;
+            this.parent = parent;
+        }
+
+        private Uri doc(String id) {
+            return DocumentsContract.buildDocumentUriUsingTree(tree, id);
+        }
+
+        @Override
+        public List<String[]> list() {
+            List<String[]> out = new ArrayList<String[]>();
+            Cursor c = cr.query(
+                DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId),
+                new String[] { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME },
+                null,
+                null,
+                null
+            );
+            if (c == null) return out;
+            try {
+                while (c.moveToNext()) if (c.getString(1) != null) out.add(new String[] { c.getString(0), c.getString(1) });
+            } finally {
+                c.close();
+            }
+            return out;
+        }
+
+        @Override
+        public String create(String name) throws Exception {
+            Uri u = DocumentsContract.createDocument(cr, parent, "application/json", name);
+            if (u == null) throw new IllegalStateException("Folder tidak bisa dibuat file");
+            return DocumentsContract.getDocumentId(u);
+        }
+
+        @Override
+        public void write(String id, byte[] data) throws Exception {
+            OutputStream os = cr.openOutputStream(doc(id), "wt");
+            if (os == null) throw new IllegalStateException("File backup tidak bisa ditulis");
+            try {
+                os.write(data);
+                os.flush();
+            } finally {
+                os.close();
+            }
+        }
+
+        @Override
+        public boolean rename(String id, String name) {
+            try {
+                return DocumentsContract.renameDocument(cr, doc(id), name) != null;
+            } catch (Exception e) {
+                return false; // tidak semua penyedia folder mendukung ganti nama
+            }
+        }
+
+        @Override
+        public boolean delete(String id) {
+            try {
+                return DocumentsContract.deleteDocument(cr, doc(id));
+            } catch (Exception e) {
+                return false;
+            }
+        }
     }
 
     private String folderName(Uri tree) {

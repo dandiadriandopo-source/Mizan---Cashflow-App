@@ -26,7 +26,7 @@ function budView(){const m=month,tot=budStat('_all',m);
 // Sisa anggaran yang belum terpakai dibanding uang di dompet sampai akhir bulan. Hanya peringatan; diam kalau dompet belum diisi.
 function budgetGap(){
  if(!wallets().length||!(wallets().some(w=>w.init)||db.tx.some(t=>t.type=='income')))return null;
- const m=today.slice(0,7),tot=budStat('_all',m),l=tot?[tot]:db.cats.map(c=>budStat(c.id,m)).filter(Boolean),plan=l.reduce((s,x)=>s+Math.max(0,x.left),0),have=totalBalance(Period.monthRange(m).to);
+ const m=today.slice(0,7),tot=budStat('_all',m),l=tot?[tot]:db.cats.map(c=>budStat(c.id,m)).filter(Boolean),plan=l.reduce((s,x)=>s+Math.max(0,x.left),0),have=spendable(Period.monthRange(m).to);
  return plan>0&&plan>have?{plan,have,gap:plan-have}:null}
 function budgetGapNote(){const g=month==today.slice(0,7)&&budgetGap();
  return g?`<p class="err" role="alert" style="margin:10px 0 0">Sisa anggaran ${rp(g.plan)}, tetapi saldo dompet ${upcoming()?'sampai akhir bulan ':''}${rp(g.have)}. Kurang ${rp(g.gap)} kalau semua anggaran terpakai. Abaikan kalau masih ada pemasukan bulan ini.</p>`:''}
@@ -43,10 +43,10 @@ FORMS.budform=()=>{const amt=+$('#budamt').value.replace(/\D/g,'');if(!amt)retur
  db.budgets=(db.budgets||[]).filter(x=>!(x.cat==budCat&&x.from==month)).concat({cat:budCat,from:month,amt});persist();$('#buddlg').close();render();const g=month==today.slice(0,7)&&budgetGap();toast(g?`Anggaran disimpan. Sisa anggaran melebihi saldo ${rp(g.gap)}`:'Anggaran disimpan',null,g?'warn':'ok')};
 ACTS.budclear=()=>{if(!confirm(`Hapus anggaran ${budName(budCat)} mulai ${monthLabel(month)}?`))return;
  db.budgets=(db.budgets||[]).filter(x=>!(x.cat==budCat&&x.from==month)).concat({cat:budCat,from:month,amt:0});persist();$('#buddlg').close();render()};
-// Peringatan saat transaksi BARU membuat pengeluaran melewati 80% / 100%. Mengembalikan {text,level} atau null.
-function budgetWarn(t){
+// Peringatan saat transaksi baru atau yang diubah membuat pengeluaran melewati 80% / 100%. Mengembalikan {text,level} atau null.
+function budgetWarn(t,old){
  if(t.type!='expense')return null;const m=t.date.slice(0,7),out=[];
- for(const k of[t.cat,'_all']){const b=budgetFor(k,m);if(!b)continue;const sp=spentOf(k,m),p0=(sp-t.amt)/b,p1=sp/b,nm=k=='_all'?'Anggaran total':'Anggaran '+catOf(k).name;
+ for(const k of[t.cat,'_all']){const b=budgetFor(k,m);if(!b)continue;const sp=spentOf(k,m),was=old?.type=='expense'&&old.date.startsWith(m)&&(k=='_all'||old.cat==k)?old.amt:0,p0=(sp-t.amt+was)/b,p1=sp/b,nm=k=='_all'?'Anggaran total':'Anggaran '+catOf(k).name;
   if(p0<1&&p1>=1)out.push({level:2,text:`${nm} terlewati ${rp(sp-b)}`});
   else if(p0<.8&&p1>=.8&&p1<1)out.push({level:1,text:`${nm} tinggal ${Math.round((1-p1)*100)}%`})}
  out.sort((a,b)=>b.level-a.level);return out[0]||null}

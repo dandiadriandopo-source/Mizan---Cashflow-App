@@ -19,6 +19,11 @@ Setelah v1.6.0 (belum dirilis):
 - [x] Simpan/ubah transaksi lewat `putTx`, urutkan lewat `newest` (urutan array = urutan dicatat). Pembanding bulan berjalan memakai tanggal yang sama (`Period.curRange/cmpRange`). Gajian mengikuti tanggal gaji masuk (`salaryOn`, maks. 7 hari dari jadwal).
 - [x] `budgetGap()`: peringatan kalau sisa anggaran > saldo sampai akhir bulan, tidak memblokir.
 - [x] Backup otomatis punya seri (`mizan-auto-TANGGAL-seri.json`): seri baru setelah Lupa PIN / hapus semua / pulihkan. Rotasi hanya di seri yang sama, data kosong tidak ditulis otomatis.
+- [x] Dompet tabungan (`wallet.save`): transfer ke sana = menabung (`saveOf`), Nabung/Tarik menyimpan `w2` (`linked`). Total tabungan = `savingsTotal()`, penarikan dibatasi `saveLeft()`.
+- [x] Pembayaran sebagian: `tx.part`; status tagihan memberi `rest`, `parts`, `partSum`. Batas harian (`limitSpent`) tidak menghitung tagihan dan catatan berulang bulanan.
+- [x] Catatan ganda: `askDouble()` di form (tagihan, berulang, transfer sendiri, catatan sama), `recTwin()` untuk berulang otomatis; `tx.solo` = user bilang bukan jadwal.
+- [x] Backup ditulis ke file sementara dulu (`MizanBackupWriter`). `allowBackup=false` + `data_extraction_rules.xml`.
+- [x] Kebijakan privasi: `www/privasi.js` (halaman `priv`, dialog persetujuan, dan `npm run privasi` untuk play-store). Izin akses notifikasi hanya dibuka lewat `askNotifConsent`.
 - [x] Aplikasi toko (`SHOPS` di notif-bank.js, `isShop` di MizanText.java, jaga tetap sama): promo disaring di native.
 
 Status v1.6.0 (versionCode 10), widget baru & pengingat otomatis:
@@ -52,7 +57,7 @@ Status v1.5 (versionCode 8):
 - [x] Dompet: saldo per dompet ("saldo sekarang" menghitung ulang saldo awal), transfer antar dompet, pemilih dompet di form catat/berulang, dompet dikenali dari ucapan ("pakai gopay"; kata ambigu seperti "dana" butuh kata penghubung; "dana darurat" bukan dompet)
 - [x] Usulan dari notifikasi (opt-in): plugin `MizanNotif` + `MizanNotifService` (NotificationListenerService), filter di native (paket pilihan user, wajib ada nominal Rp/IDR, buang OTP/kode rahasia), antrean di noBackupFilesDir, JS mem-parse (saldo/biaya admin dibuang), usulan di localStorage `mizan-inbox` (TIDAK di db/backup, kedaluwarsa 7 hari), tidak ada yang tercatat otomatis
 - [ ] BELUM dikompilasi/dites di HP: MizanNotifService/Plugin/Store.java, daftar nama paket aplikasi bank/e-wallet (dari ingatan, mungkin ada yang keliru; user bisa menambah paket sendiri), perilaku NotificationListenerService di berbagai merek HP (battery optimization bisa mematikan service)
-- [ ] Kebijakan privasi (play-store/privacy-policy.html) sudah ditambah bagian izin, isi email kontak sebelum dipakai
+- [ ] Kebijakan privasi (play-store/privacy-policy.html) sudah ditambah bagian izin
 
 Status v1.4.1 (versionCode 7):
 - [x] Logo baru (cincin + titik, #2761e9) menggantikan logo lama di SEMUA tempat: www/logo.png, logo-white.png (tombol tengah), icon-192/512, play-store/icon-512, mipmap launcher (legacy, round, adaptive foreground), splash semua densitas, dan ikon notifikasi monokrom `ic_stat_icon_config_sample` (+ `smallIcon` di capacitor.config.json). Sumber asli: JPEG 2048px, diekstrak ke alpha PNG lewat kanal merah.

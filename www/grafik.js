@@ -15,8 +15,8 @@ function agg(r){
  else if(kind=='week'){let s=r.from;while(s<=r.to){let e=Period.addDays(s,6);if(e>r.to)e=r.to;b.push(mk(s,e,`${+s.slice(8)}/${+s.slice(5,7)}`));s=Period.addDays(e,1)}}
  else{let m=r.from.slice(0,7);while(m<=r.to.slice(0,7)){const mr=Period.monthRange(m);b.push(mk(mr.from<r.from?r.from:mr.from,mr.to>r.to?r.to:mr.to,BULAN[+m.slice(5)-1].slice(0,3)));m=Period.shiftMonth(m,1)}}
  const idx=d=>kind=='day'?Period.diff(r.from,d):kind=='week'?Math.floor(Period.diff(r.from,d)/7):b.findIndex(x=>d>=x.from&&d<=x.to);
- for(const t of flowTx(r)){const x=b[idx(t.date)];if(!x)continue;
-  if(t.type=='income')x.inc+=t.amt;else if(t.type=='expense')x.exp+=t.amt;else if(t.type=='save')x.sv+=t.amt;else if(t.type=='withdraw')x.sv-=t.amt}
+ for(const t of db.tx){if(!Period.inR(t,r))continue;const x=b[idx(t.date)];if(!x)continue;
+  if(t.type=='income')x.inc+=t.amt;else if(t.type=='expense')x.exp+=t.amt;x.sv+=saveOf(t)}
  let bal=0;b.forEach(x=>{bal+=x.inc-x.exp-x.sv;x.bal=bal;x.cum=0});
  let c=0;b.forEach(x=>{c+=x.exp;x.cum=c});
  return{kind,b};

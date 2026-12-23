@@ -431,3 +431,8 @@ button[disabled]{opacity:.45;pointer-events:none}
 .ago{flex:1;min-width:0;display:grid;border:0;background:none;text-align:left;padding:0;color:var(--t)}
 .ago b{font-weight:600}.ago span{color:var(--m);font-size:calc(11px*var(--fs))}
 .ax{border:0;background:none;width:40px;height:40px;border-radius:50%;flex:none;color:var(--m)}
+
+/* kebijakan privasi */
+.priv{line-height:1.6}.priv h3,.priv h4{font-size:calc(15px*var(--fs));margin:18px 0 4px}.priv p{margin:0 0 8px}.priv ul{margin:0 0 8px;padding-left:18px}.priv li{margin:4px 0}.priv a{color:var(--link)}
+.privh{font-size:calc(15px*var(--fs));margin:14px 0 6px}.privbox{max-height:200px;overflow:auto;background:var(--hover);border-radius:14px;padding:12px 14px;font-size:calc(13px*var(--fs))}
+#privdlg #privgo:disabled{opacity:.45}
