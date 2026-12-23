@@ -53,8 +53,14 @@ public class MizanWidgetPlugin extends Plugin {
             return;
         }
         String kind = call.getString("kind", "");
-        Class<?> cls = "voice".equals(kind) ? MizanWidgetProvider.class : "suggest".equals(kind) ? MizanSuggestWidget.class : MizanSummaryWidget.class;
-        boolean ok = AppWidgetManager.getInstance(getContext()).requestPinAppWidget(new ComponentName(getContext(), cls), null, null);
+        MizanWidgets.Kind k;
+        try {
+            k = MizanWidgets.Kind.valueOf(kind.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            call.reject("Widget tidak dikenal", "unknown");
+            return;
+        }
+        boolean ok = AppWidgetManager.getInstance(getContext()).requestPinAppWidget(new ComponentName(getContext(), k.provider), null, null);
         if (ok) call.resolve();
         else call.reject("Launcher tidak mendukung", "unsupported");
     }

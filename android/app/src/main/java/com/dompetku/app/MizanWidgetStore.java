@@ -41,9 +41,19 @@ final class MizanWidgetStore {
         /** false = Mizan belum pernah dibuka sejak widget ada, jadi belum ada angka. */
         boolean ready;
         boolean hide, listening, remind, suggest;
+        /** true = disembunyikan lewat ikon mata; angkanya ada dan bisa ditampilkan lagi tanpa membuka Mizan. */
+        boolean masked;
+        /** "light", "dark", atau "system": pilihan Tampilan di aplikasi. */
+        String theme = "system";
+        boolean hasWallet;
+        long balance;
+        /** Data bulan berjalan, atau null kalau Mizan terlalu lama tidak dibuka. */
+        JSONObject month;
+        JSONObject limit, payday;
+        JSONArray bills = new JSONArray();
         String remindAt = "21:00";
         String notedOn = "";
-        long monthIn, monthOut, dayOut;
+        long dayOut;
         List<Suggestion> suggestions = new ArrayList<>();
     }
 
@@ -78,6 +88,28 @@ final class MizanWidgetStore {
         }
     }
 
+    private static File maskFile(Context c) {
+        return new File(c.getNoBackupFilesDir(), "widget-mask");
+    }
+
+    static void toggleMask(Context c) {
+        File f = maskFile(c);
+        try {
+            if (!f.delete()) f.createNewFile();
+        } catch (java.io.IOException ignored) {
+            // gagal menyimpan: tampilan tidak berubah
+        }
+    }
+
+    /** Hari baru: batas tetap, pemakaian kembali nol. */
+    private static JSONObject emptied(JSONObject limit) {
+        try {
+            return new JSONObject(limit.toString()).put("used", 0).put("pct", 0);
+        } catch (org.json.JSONException e) {
+            return limit;
+        }
+    }
+
     static String today() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
@@ -93,14 +125,21 @@ final class MizanWidgetStore {
         s.suggest = o.optBoolean("suggest", false);
         s.remindAt = o.optString("remindAt", "21:00");
         s.notedOn = o.optString("notedOn", "");
+        s.masked = !s.hide && maskFile(c).exists();
+        if (s.masked) s.hide = true;
+        s.theme = o.optString("theme", "system");
+        s.hasWallet = o.optBoolean("hasWallet", false);
+        s.balance = o.optLong("balance", 0);
         // Ganti hari/bulan tanpa membuka Mizan: angka lama tidak boleh tampil sebagai angka hari/bulan ini.
         String today = today();
-        String day = o.optString("day", "");
-        if (day.length() == 10 && day.substring(0, 7).equals(today.substring(0, 7))) {
-            s.monthIn = o.optLong("monthIn", 0);
-            s.monthOut = o.optLong("monthOut", 0);
-        }
-        if (day.equals(today)) s.dayOut = o.optLong("dayOut", 0);
+        JSONObject months = o.optJSONObject("months");
+        s.month = months == null ? null : months.optJSONObject(today.substring(0, 7));
+        s.limit = o.optJSONObject("limit");
+        s.payday = o.optJSONObject("payday");
+        if (o.optJSONArray("bills") != null) s.bills = o.optJSONArray("bills");
+        boolean sameDay = today.equals(o.optString("day", ""));
+        if (sameDay) s.dayOut = o.optLong("dayOut", 0);
+        if (!sameDay && s.limit != null) s.limit = emptied(s.limit);
         s.suggestions = suggestions(c, o);
         return s;
     }

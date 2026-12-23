@@ -39,11 +39,95 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- Widget layar utama: catat suara, ringkasan, saran catatan -->
+        <!-- Widget layar utama. Nama MizanWidgetProvider dipertahankan supaya widget "Catat suara" yang sudah terpasang tetap hidup. -->
+        <receiver
+            android:name=".MizanWidgetProviders$Balance"
+            android:exported="true"
+            android:label="@string/widget_balance_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_balance_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanWidgetProviders$Budget"
+            android:exported="true"
+            android:label="@string/widget_budget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_budget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanWidgetProviders$Cash"
+            android:exported="true"
+            android:label="@string/widget_cash_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cash_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanWidgetProviders$Goal"
+            android:exported="true"
+            android:label="@string/widget_goal_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_goal_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanWidgetProviders$Bills"
+            android:exported="true"
+            android:label="@string/widget_bills_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bills_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanWidgetProviders$Scan"
+            android:exported="true"
+            android:label="@string/widget_scan_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_scan_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanWidgetProviders$Quick"
+            android:exported="true"
+            android:label="@string/widget_quick_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_info" />
+        </receiver>
+
         <receiver
             android:name=".MizanWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_label">
+            android:label="@string/widget_voice_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -53,27 +137,39 @@
         </receiver>
 
         <receiver
-            android:name=".MizanSummaryWidget"
+            android:name=".MizanWidgetProviders$Payday"
             android:exported="true"
-            android:label="@string/widget_sum_label">
+            android:label="@string/widget_payday_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_sum_info" />
+                android:resource="@xml/widget_payday_info" />
         </receiver>
 
         <receiver
-            android:name=".MizanSuggestWidget"
+            android:name=".MizanWidgetProviders$Limit"
             android:exported="true"
-            android:label="@string/widget_sug_label">
+            android:label="@string/widget_limit_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_sug_info" />
+                android:resource="@xml/widget_limit_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanWidgetProviders$Suggest"
+            android:exported="true"
+            android:label="@string/widget_suggest_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_suggest_info" />
         </receiver>
 
         <!-- Pengingat "seharian belum mencatat" dan pergantian hari di widget -->

@@ -72,7 +72,12 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 - **Peringatan pengeluaran**: muncul di Dashboard, pengaturannya di Setelan > Peringatan pengeluaran. Kenaikan membandingkan tanggal yang sama di bulan lalu, dengan jumlah hari yang sama. Dihitung di HP, tanpa internet.
 
 ## J. Widget baru dan pengingat otomatis
-- **Tiga widget**: Ringkasan (pemasukan, pengeluaran, saran catatan), Saran catatan, dan Catat suara. Tempelkan lewat Setelan > Widget layar utama, atau tekan lama layar utama HP > Widget > Mizan. Tekan lama widget lalu tarik tepinya untuk mengubah ukuran, dari seukuran ikon sampai kartu besar.
+- **11 widget**: Total saldo, Anggaran, Arus kas, Target tabungan, Tagihan, Scan struk, Catat cepat, Catat suara, Hari gajian, Batas harian, dan Saran catatan. Tempelkan lewat Setelan > Widget layar utama, atau tekan lama layar utama HP > Widget > Mizan. Tekan lama widget lalu tarik tepinya untuk mengubah ukuran; isinya menyesuaikan.
+- **Terang/gelap** mengikuti Setelan > Tampilan di Mizan. Pilih "Ikut HP" kalau mau mengikuti HP.
+- **Ikon mata** di widget Total saldo menyembunyikan atau menampilkan nominal di semua widget.
+- **Hari gajian** diatur di Setelan > Hari gajian (tanggal 1 sampai 31; bulan yang lebih pendek memakai hari terakhirnya). Laporan tetap per bulan kalender.
+- **Batas harian** diatur di halaman Anggaran.
+- **Scan struk** membuka pilihan kamera atau galeri di Mizan. Hasil scan dan suara selalu kamu cek dulu sebelum disimpan.
 - **Nominal di widget** terlihat tanpa PIN Mizan. Matikan di Setelan > Widget layar utama kalau tidak mau. Kalau kunci PIN aktif, nominal otomatis tersembunyi sampai kamu menyalakannya.
 - **Pengingat otomatis**: jam 21.00 (bisa diubah), hanya kalau seharian belum mencatat.
 - **Saran catat**: muncul setelah ada notifikasi uang masuk/keluar dari aplikasi yang kamu centang di "Catat otomatis dari notifikasi". Ketuk untuk cek dan simpan.

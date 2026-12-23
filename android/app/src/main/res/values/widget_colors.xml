@@ -1,11 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="w_bg">#FFFFFF</color>
-    <color name="w_text">#14171F</color>
-    <color name="w_muted">#5F6675</color>
-    <color name="w_soft">#EEF3FE</color>
+    <!-- Sama dengan variabel warna di www/style.css. *_light / *_dark dipakai saat tema dipilih di aplikasi; tanpa akhiran mengikuti HP. -->
+    <color name="w_bg_light">#FFFFFF</color>
+    <color name="w_bg_dark">#1B1E25</color>
+    <color name="w_bg">@color/w_bg_light</color>
+    <color name="w_text_light">#15171C</color>
+    <color name="w_text_dark">#F1F3F7</color>
+    <color name="w_text">@color/w_text_light</color>
+    <color name="w_muted_light">#666C76</color>
+    <color name="w_muted_dark">#A3ABB9</color>
+    <color name="w_muted">@color/w_muted_light</color>
+    <color name="w_soft_light">#E6EEFD</color>
+    <color name="w_soft_dark">#1D2B4A</color>
+    <color name="w_soft">@color/w_soft_light</color>
+    <color name="w_softred_light">#FBE9EB</color>
+    <color name="w_softred_dark">#40262D</color>
+    <color name="w_softred">@color/w_softred_light</color>
+    <color name="w_line_light">#ECEEF2</color>
+    <color name="w_line_dark">#2B2F39</color>
+    <color name="w_line">@color/w_line_light</color>
+    <color name="w_link_light">#2563EB</color>
+    <color name="w_link_dark">#7BA7FF</color>
+    <color name="w_link">@color/w_link_light</color>
+    <color name="w_in_light">#15803D</color>
+    <color name="w_in_dark">#4ADE80</color>
+    <color name="w_in">@color/w_in_light</color>
+    <color name="w_out_light">#C93C48</color>
+    <color name="w_out_dark">#FF7B86</color>
+    <color name="w_out">@color/w_out_light</color>
+    <color name="w_warn_light">#B45309</color>
+    <color name="w_warn_dark">#FBBF24</color>
+    <color name="w_warn">@color/w_warn_light</color>
+    <color name="w_insoft_light">#E8F6ED</color>
+    <color name="w_insoft_dark">#17352A</color>
+    <color name="w_insoft">@color/w_insoft_light</color>
     <color name="w_brand">#2563EB</color>
-    <color name="w_link">#2563EB</color>
-    <color name="w_in">#0B7A45</color>
-    <color name="w_out">#C2333D</color>
+    <color name="w_bar_warn">#F59E0B</color>
+    <color name="w_bar_over">#D6545E</color>
+    <color name="w_expense">#E8747C</color>
 </resources>

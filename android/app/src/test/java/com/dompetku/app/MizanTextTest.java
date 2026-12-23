@@ -83,12 +83,12 @@ public class MizanTextTest {
         assertEquals("-Rp500", MizanText.rupiah(-500));
         assertEquals("0", MizanText.compact(0));
         assertEquals("950", MizanText.compact(950));
-        assertEquals("1,5rb", MizanText.compact(1500));
-        assertEquals("25rb", MizanText.compact(25900));
-        assertEquals("999rb", MizanText.compact(999999));
-        assertEquals("1,2jt", MizanText.compact(1250000));
-        assertEquals("7,5jt", MizanText.compact(7500000));
-        assertEquals("120jt", MizanText.compact(120900000));
-        assertEquals("3,4M", MizanText.compact(3450000000L));
+        assertEquals("2\u00A0rb", MizanText.compact(1500));
+        assertEquals("26\u00A0rb", MizanText.compact(25900));
+        assertEquals("1\u00A0jt", MizanText.compact(999999));
+        assertEquals("1,3\u00A0jt", MizanText.compact(1250000));
+        assertEquals("7,5\u00A0jt", MizanText.compact(7500000));
+        assertEquals("121\u00A0jt", MizanText.compact(120900000));
+        assertEquals("3,5\u00A0M", MizanText.compact(3450000000L));
     }
 }

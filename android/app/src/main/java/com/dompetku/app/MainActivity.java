@@ -10,11 +10,10 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     public static final String ACTION_VOICE = "com.dompetku.app.ACTION_VOICE";
-    public static final String ACTION_ADD = "com.dompetku.app.ACTION_ADD";
-    public static final String ACTION_INBOX = "com.dompetku.app.ACTION_INBOX";
-    public static final String ACTION_SETTINGS = "com.dompetku.app.ACTION_SETTINGS";
-    public static final String EXTRA_ID = "id";
-    /** Aksi dari widget / notifikasi / pintasan ikon yang menunggu diambil JS: "voice", "add", "inbox", "inbox:<id>", "settings". */
+    /** Dari widget dan notifikasi: buka halaman/form di EXTRA_TO (lihat Auto.go di www/widget.js). */
+    public static final String ACTION_OPEN = "com.dompetku.app.ACTION_OPEN";
+    public static final String EXTRA_TO = "to";
+    /** Aksi dari widget / notifikasi / pintasan ikon yang menunggu diambil JS, misalnya "voice", "expense", "inbox:<id>". */
     public static volatile String pendingAction = "";
 
     @Override
@@ -62,24 +61,12 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void captureIntent(Intent intent) {
-        if (intent == null || intent.getAction() == null) return;
-        switch (intent.getAction()) {
-            case ACTION_VOICE:
-                pendingAction = "voice";
-                break;
-            case ACTION_ADD:
-                pendingAction = "add";
-                break;
-            case ACTION_SETTINGS:
-                pendingAction = "settings";
-                break;
-            case ACTION_INBOX:
-                String id = intent.getStringExtra(EXTRA_ID);
-                pendingAction = id != null && id.matches("\\w{1,64}") ? "inbox:" + id : "inbox";
-                break;
-            default:
-                return;
-        }
+        if (intent == null) return;
+        String to = "";
+        if (ACTION_VOICE.equals(intent.getAction())) to = "voice";
+        else if (ACTION_OPEN.equals(intent.getAction())) to = intent.getStringExtra(EXTRA_TO);
+        if (to == null || !to.matches("[a-z]{1,16}(:\\w{1,64})?")) return;
+        pendingAction = to;
         intent.setAction(Intent.ACTION_MAIN); // supaya tidak terpicu lagi saat Activity dibuat ulang
     }
 }

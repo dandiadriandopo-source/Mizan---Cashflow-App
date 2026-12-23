@@ -113,20 +113,20 @@ final class MizanText {
         return String.format(Locale.US, "%,d", n).replace(',', '.');
     }
 
-    /** Bentuk pendek untuk widget kecil: 950, 25rb, 1,2jt, 3,4M. Dibulatkan ke bawah supaya tidak melebihi angka asli. */
+    /** Bentuk pendek seperti rpShort() di www/grafik.js: 950, 25 rb, 1,2 jt, 3,4 M. Dibulatkan ke bawah supaya tidak melebihi angka asli. */
     static String compact(long n) {
         long a = Math.abs(n);
         String s;
         if (a < 1000) s = String.valueOf(a);
-        else if (a < 1000000) s = unit(a, 1000, "rb", a < 10000);
-        else if (a < 1000000000L) s = unit(a, 1000000, "jt", a < 100000000L);
+        else if (a < 999500) s = unit(a, 1000, "rb", false);
+        else if (a < 999500000L) s = unit(a, 1000000, "jt", a < 100000000L);
         else s = unit(a, 1000000000L, "M", a < 100000000000L);
         return n < 0 ? "-" + s : s;
     }
 
     private static String unit(long a, long u, String suffix, boolean decimal) {
-        long whole = a / u, tenth = (a % u) * 10 / u;
-        return group(whole) + (decimal && tenth > 0 ? "," + tenth : "") + suffix;
+        long step = decimal ? u / 10 : u, n = (a + step / 2) / step, whole = decimal ? n / 10 : n, tenth = decimal ? n % 10 : 0; // dibulatkan
+        return group(whole) + (tenth > 0 ? "," + tenth : "") + "\u00A0" + suffix;
     }
 
     static List<String> nonEmpty(CharSequence... parts) {

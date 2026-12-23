@@ -42,7 +42,7 @@ final class MizanAlerts {
         channel(c, CH_SUGGEST, "Saran catat transaksi", "Muncul setelah ada notifikasi uang masuk atau keluar dari aplikasi yang kamu pilih");
         String title = MizanText.INCOME.equals(x.type) ? "Ada uang masuk, catat?" : "Ada pengeluaran, catat?";
         String body = s.hide ? x.source + ". Ketuk untuk cek dan simpan." : x.source + " · " + MizanText.rupiah(x.amount) + ". Ketuk untuk cek dan simpan.";
-        PendingIntent open = MizanWidgets.open(c, MainActivity.ACTION_INBOX, x.id);
+        PendingIntent open = MizanWidgets.open(c, "inbox:" + x.id);
         NotificationCompat.Builder b = base(c, CH_SUGGEST, title, body, open)
             .setWhen(x.at)
             .setShowWhen(true)
@@ -72,7 +72,7 @@ final class MizanAlerts {
             ? "Ada " + n + " saran dari notifikasi yang bisa langsung kamu cek."
             : "Ada uang masuk atau keluar hari ini? Catat sebentar yuk.";
         post(c, TAG_DAILY, ID_DAILY, base(c, CH_DAILY, "Hari ini belum ada catatan", body,
-            MizanWidgets.open(c, n > 0 ? MainActivity.ACTION_INBOX : MainActivity.ACTION_ADD, "")));
+            MizanWidgets.open(c, n > 0 ? "inbox" : "expense")));
     }
 
     static void clearDaily(Context c) {
