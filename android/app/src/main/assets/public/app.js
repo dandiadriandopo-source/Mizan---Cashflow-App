@@ -127,7 +127,7 @@ function txRes(){const q=txq.trim().toLowerCase(),toks=q.split(/\s+/).filter(Boo
  const info=toks.length?`<p class="muted" style="margin:10px 4px 0">${l.length} hasil dari semua bulan</p>`:txTag?`<p class="muted" style="margin:10px 4px 0">#${esc(txTag)} · ${l.length} transaksi · keluar ${rp(sum(l,'expense'))}${sum(l,'income')?' · masuk '+rp(sum(l,'income')):''}</p>`:'';
  return info+rows(l.slice(0,txMax),toks.length?txq.trim():'')+(l.length>txMax?`<button type="button" class="soft" data-act="txmore" style="width:100%;margin-top:12px">Muat lagi (${l.length-txMax} belum tampil)</button>`:'')}
 function txView(){return card('Semua transaksi',`${txCat?`<div class="chips"><span class="chip">Kategori: ${esc(catOf(txCat).name)}<button type="button" data-act="txcatclear" aria-label="Hapus filter kategori">✕</button></span></div>`:''}<div class="search">${svg(ICON.search)}<input type="search" id="txq" placeholder="Cari catatan, kategori, nominal, tanggal..." value="${esc(txq)}" aria-label="Cari transaksi" autocomplete="off"></div>${tagBar()}<div class="seg" style="overflow-x:auto">${[['','Semua'],...Object.entries(TYPES())].map(([k,v])=>`<button data-filter="${k}" class="${filter==k?'on':''}">${v}</button>`).join('')}</div><div id="txres">${txRes()}</div>`)}
-function aboutView(){return`<div class="stack"><section class="c about"><img src="logo.png" alt="Logo Mizan" width="96" height="96"><h3>Mizan</h3><small>Versi 1.7.0</small>
+function aboutView(){return`<div class="stack"><section class="c about"><img src="logo.png" alt="Logo Mizan" width="96" height="96"><h3>Mizan</h3><small>Versi 1.7.1</small>
  <p>Mizan berarti timbangan atau keseimbangan. Aplikasi ini membantu kamu mencatat pemasukan, pengeluaran, dan tabungan, termasuk dari scan bukti bayar. Semua data tersimpan di HP kamu.</p>
  <p>Developer</p><a class="add" href="https://instagram.com/dedaneevaca" target="_blank" rel="noopener">Instagram @dedaneevaca</a>
  <div class="acts" style="justify-content:center;margin-top:16px"><button class="soft" data-view="priv">Kebijakan privasi</button><button class="soft" data-view="pref">Kembali</button></div></section></div>`}
@@ -235,14 +235,25 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-act
  else if('scan' in D){AppLock.holdOff(180);$('#scanfile').value='';$('#scanfile').click()}
  else if(D.delcat){if(db.cats.length<2)return alert('Minimal harus ada satu kategori.');if(db.tx.some(t=>t.type=='expense'&&t.cat==D.delcat))return alert('Kategori ini masih dipakai di transaksi. Pindahkan atau hapus transaksinya dulu.');if((db.rec||[]).some(r=>r.type=='expense'&&r.cat==D.delcat))return alert('Kategori ini masih dipakai di transaksi berulang. Ubah dulu transaksi berulangnya.');if((db.bills||[]).some(b=>b.cat==D.delcat))return alert('Kategori ini masih dipakai di tagihan. Ubah dulu tagihannya.');if(confirm('Hapus kategori ini?')){db.cats=db.cats.filter(c=>c.id!=D.delcat);db.budgets=(db.budgets||[]).filter(x=>x.cat!=D.delcat);persist();render()}}
  else if(b.id=='export'){if(native())return nativeExport();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`mizan-backup-${today}.json`;a.click();Backup.mark('unduh manual');setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
- else if(b.id=='import')$('#file').click();
+ else if(b.id=='import'){AppLock.holdOff(180);$('#file').value='';$('#file').click()}
  else if(b.id=='demo'){if(!inMonth().length||confirm('Bulan ini sudah ada data. Tetap tambahkan data contoh?')){demo();persist();view='home';render()}}
  else if(b.id=='wipe'){if(confirm('Hapus SEMUA data? Ini tidak bisa dibatalkan.')){Backup.newSeries();db=fresh();Inbox.wipe();persist();render();syncReminders()}}
 });
+// Pulihkan dari file backup. #file ada di index.html, di luar #view: Setelan digambar ulang saat kembali dari pemilih file,
+// dan kolom file yang ikut tergantikan membuat pilihan user hilang tanpa pesan apa pun.
+async function restoreFile(f){
+ let s;
+ try{s=JSON.parse(await f.text())}catch{return alert('File ini tidak bisa dibaca sebagai backup. Pilih file mizan-backup-….json atau mizan-auto-….json. Datamu tidak berubah.')}
+ if(!valid(s))return alert('File ini bukan backup Mizan yang utuh. Datamu tidak berubah.');
+ const dates=s.tx.map(t=>t.date).sort(),old=db;
+ if(!confirm(`Data sekarang (${old.tx.length} transaksi) akan diganti dengan isi backup: ${s.tx.length} transaksi${dates.length?`, terakhir ${Period.short(dates.at(-1))}`:''}. Lanjut?`))return;
+ const put=x=>{Backup.newSeries();db=x;persist();render();syncReminders()};
+ put(s);if(autoRun().length)render();
+ toast(`Backup dipulihkan: ${s.tx.length} transaksi`,()=>put(old),'ok')}
 document.addEventListener('change',async e=>{
  if((e.target.id=='scanfile'||e.target.id=='camfile')&&e.target.files[0])return scan(e.target.files[0]);
  if(e.target.id=='month'&&e.target.value){month=e.target.value;render()}
- if(e.target.id=='file'&&e.target.files[0]){try{const s=JSON.parse(await e.target.files[0].text());if(!valid(s))throw 0;if(confirm('Data sekarang akan diganti dengan isi backup. Lanjut?')){Backup.newSeries();db=s;persist();autoRun();render();syncReminders()}}catch{alert('File backup tidak valid.')}}
+ if(e.target.id=='file'&&e.target.files[0])return restoreFile(e.target.files[0]);
 });
 document.addEventListener('input',e=>{const t=e.target;
  if(t.classList.contains('money')){const n=t.value.replace(/\D/g,'').slice(0,13);t.value=(t.id=='walbal'&&/^\s*[-−]/.test(t.value)?'-':'')+(n?(+n).toLocaleString('id-ID'):'')} // hanya saldo dompet yang boleh minus
