@@ -4,10 +4,13 @@
 // - teks tidak dikirim ke mana pun; diproses di HP, disimpan di penyimpanan privat app, usulan kedaluwarsa 7 hari
 // - usulan terbaru juga tampil di widget dan notifikasi saran (lihat widget.js); di layar kunci tanpa nominal
 // - tidak ada yang tercatat otomatis: setiap usulan harus kamu cek dan simpan sendiri
-const APPS=[['com.gojek.gopay','GoPay'],['ovo.id','OVO'],['id.dana','DANA'],['com.shopee.id','ShopeePay'],['com.telkom.mwallet','LinkAja'],['com.jago.digitalBanking','Jago'],['com.bca','BCA'],['com.bca.mybca.omni.android','myBCA'],['id.co.bri.brimo','BRI'],['id.bmri.livin','Mandiri'],['src.com.bni','BNI'],['com.bsm.activity2','BSI'],['com.bcadigital.blu','blu'],['id.co.cimbniaga.mobile.android','CIMB'],['net.myinfosys.PermataMobileX','Permata']];
+const APPS=[['com.gojek.gopay','GoPay'],['ovo.id','OVO'],['id.dana','DANA'],['com.shopee.id','ShopeePay'],['com.telkom.mwallet','LinkAja'],['com.jago.digitalBanking','Jago'],['com.bca','BCA'],['com.bca.mybca.omni.android','myBCA'],['id.co.bri.brimo','BRI'],['id.bmri.livin','Mandiri'],['src.com.bni','BNI'],['com.bsm.activity2','BSI'],['com.bcadigital.blu','blu'],['id.co.cimbniaga.mobile.android','CIMB'],['net.myinfosys.PermataMobileX','Permata'],['id.co.bankbkemobile.digitalbank','SeaBank'],['com.jagocoffee.jago','Kopi Jago'],['com.watsons.id.android','Watsons']];
+// Aplikasi toko: bukan dompet, bawaannya pengeluaran, kategori ditebak dari kata ini. Promonya disaring di native (MizanText.isShopNoise).
+const SHOPS={'com.jagocoffee.jago':'kopi','com.watsons.id.android':'belanja'};
 const INC_STRONG=/\b(menerima|diterima|terima|dana masuk|uang masuk|saldo masuk|transfer masuk|kredit|cashback|refund|pengembalian dana|gaji|kamu dapat|anda mendapat)\b/i;
 const EXP_STRONG=/\b(transfer keluar|berhasil transfer|transfer ke|pembayaran|pembelian|belanja|bayar|debit|tarik tunai|kirim uang|dikirim ke|pengeluaran|purchase|payment)\b/i;
 const TOPUP=/\b(top[- ]?up|isi saldo)\b/i;
+const REFUND=/\b(refund|pengembalian dana|cashback)\b/i;
 function parseNotif(n){
  const lbl=(()=>{try{return JSON.parse(localStorage.getItem('mizan-notif')||'{}').labels||{}}catch{return{}}})();
  const src=(APPS.find(a=>a[0]==n.pkg)||[])[1]||lbl[n.pkg]||(n.pkg||'').split('.').pop().replace(/^./,c=>c.toUpperCase())||'Notifikasi';
@@ -30,11 +33,13 @@ function parseNotif(n){
  if(/\b(menerima|diterima|terima)\b/i.test(clean)&&iI>=0)type='income';
  else if(iI>=0&&iE<0)type='income';else if(iE>=0&&iI<0)type='expense';
  else if(iI>=0&&iE>=0)type=iI<iE?'income':'expense';
+ const shop=SHOPS[n.pkg];if(shop&&(type||!TOPUP.test(clean)))type=REFUND.test(clean)?'income':'expense'; // "Pesanan diterima" di toko bukan uang masuk
+
  if(type===''&&TOPUP.test(clean))r.flags.topup=true;
- r.type=type;if(type!='expense'){r.cat=null;delete r.flags.catUnsure}else if(!r.cat)r.flags.catUnsure=true;
+ r.type=type;if(type!='expense'){r.cat=null;delete r.flags.catUnsure}else if(!r.cat&&shop&&(r.cat=findCategory(shop,db.cats)))delete r.flags.catUnsure;else if(!r.cat)r.flags.catUnsure=true;
  if(!type&&!r.flags.topup)r.flags.typeNone=true;
  // 4) dompet dari aplikasi sumber
- const f=findWallet(src.toLowerCase().split(' '),db.wallets||[]);if(f.id)r.wallet=f.id;
+ const f=shop?{}:findWallet(src.toLowerCase().split(' '),db.wallets||[]);if(f.id)r.wallet=f.id;
  // 5) keterangan: judul kalau informatif ("Transfer Masuk"), kalau tidak ambil dari isi; tambah pihak lawan bila ada
  const useTitle=title.length>=4&&title.length<=40&&/(transfer|pembayaran|pembelian|top.?up|dana|tarik|setor|belanja|bayar|debit|kredit)/i.test(title);
  let base=useTitle?title:(r.note||'');
@@ -52,7 +57,9 @@ const Inbox=(()=>{
  const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
  const items=()=>jget(IK,[]).filter(x=>Date.now()-x.at<7*864e5);
  const saveItems=l=>{jset(IK,l);Auto.sync()};
- const cfg=()=>({on:false,pkgs:[],custom:[],...jget(CK,{})});
+ // Paket yang dulu ditambah manual lalu masuk daftar bawaan dipindah ke daftar centang, supaya tidak tampil dobel.
+ const cfg=()=>{const c={on:false,pkgs:[],custom:[],...jget(CK,{})},known=c.custom.filter(p=>APPS.some(a=>a[0]==p));
+  return known.length?{...c,pkgs:[...new Set([...c.pkgs,...known])],custom:c.custom.filter(p=>!known.includes(p))}:c};
  const setCfg=o=>jset(CK,{...cfg(),...o});
  const N=(m,o)=>window.Capacitor.nativePromise('MizanNotif',m,o||{});
  let st={listener:false,known:false},pending=null;

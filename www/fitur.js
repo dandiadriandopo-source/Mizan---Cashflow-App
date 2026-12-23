@@ -80,7 +80,7 @@ function goalCard(compact){const g=goalStatus(month);
 function goalHistory(){const out=[];let d=new Date(+month.slice(0,4),+month.slice(5)-1,1);
  for(let i=0;i<6;i++){const m=`${d.getFullYear()}-${p2(d.getMonth()+1)}`,g=goalStatus(m);if(g&&g.st!='future'){const x=goalText(g,m);out.push(`<div class="row"><div class="d"><b>${monthLabel(m)}</b><span>${rp(g.net)} dari ${rp(g.tg)}</span></div><span class="a ${x.c}">${g.st=='ok'?'Tercapai':g.st=='miss'?'Meleset '+rp(g.gap):'Berjalan'}</span></div>`)}d.setMonth(d.getMonth()-1)}
  return out.length?card('Riwayat target (6 bulan sampai '+monthLabel(month)+')',out.join(''),'','wide'):''}
-function saveView(){const all=sum(db.tx,'save')-sum(db.tx,'withdraw'),l=inMonth().filter(t=>t.type=='save'||t.type=='withdraw');
+function saveView(){const past=db.tx.filter(t=>t.date<=today),all=sum(past,'save')-sum(past,'withdraw'),l=inMonth().filter(t=>t.type=='save'||t.type=='withdraw');
  return`<div class="grid"><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="c hero"><small>Total tabungan (semua bulan)</small><b class="n">${rp(all)}</b></div><div class="c"><small>Nabung bersih bulan ini</small><b class="n">${rp(sum(l,'save')-sum(l,'withdraw'))}</b></div></div>
  ${goalCard(false)}${goalHistory()}
  ${card('Riwayat tabungan bulan ini',rows(l),'<div class="acts"><button class="soft" data-add="withdraw">Tarik</button><button class="add" data-add="save">+ Nabung</button></div>','wide')}</div>`}

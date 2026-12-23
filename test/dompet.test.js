@@ -1,18 +1,5 @@
 // Menjalankan kode aplikasi yang asli (form catat & form dompet) dengan DOM tiruan minimal.
-const test=require('node:test'),eq=require('node:assert').deepStrictEqual,vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
-const cat=[{id:'c0',name:'Makan',color:'#2563eb'},{id:'c5',name:'Lainnya',color:'#a9c4e6'}];
-function app(db,last){
- const els={},ls={'mizan-lastwal':last};
- const el=()=>({value:'',textContent:'',innerHTML:'',dataset:{},style:{},firstChild:{},classList:{add(){},remove(){},toggle(){},contains:()=>false},setAttribute(){},addEventListener(){},append(){},open:false,showModal(){this.open=true},close(){this.open=false}});
- const get=s=>els[s]||(els[s]=el()),on={};
- const document={querySelector:get,getElementById:i=>get('#'+i),querySelectorAll:()=>[],createElement:el,documentElement:el(),body:el(),dispatchEvent(){},addEventListener:(t,f)=>(on[t]=on[t]||[]).push(f)};
- const c=vm.createContext({document,console,structuredClone,setTimeout:()=>0,clearTimeout(){},setInterval(){},alert(){},confirm:()=>true,addEventListener(){},Event:class{},HTMLElement:class{},matchMedia:()=>({matches:false,addEventListener(){}}),localStorage:{getItem:k=>ls[k]??null,setItem:(k,v)=>{ls[k]=v}},navigator:{},performance:{now:()=>0}});
- c.window=c;
- for(const f of['scan','jadwal','app','anggaran','periode','grafik','dompet','tagihan','peringatan'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../www',f+'.js'),'utf8'),c,{filename:f+'.js'});
- vm.runInContext('render=()=>{};persist=()=>{};var Inbox={saved(){}};',c);
- c.__d=JSON.stringify({cats:cat,...db});vm.runInContext('db=JSON.parse(__d)',c);
- const run=s=>JSON.parse(vm.runInContext(`JSON.stringify(${s})`,c));
- return{run,get,type:(id,v)=>{const t=get('#'+id);t.id=id;t.value=v;t.classList.contains=k=>k=='money';on.input.forEach(f=>f({target:t}));return t.value}}}
+const test=require('node:test'),eq=require('node:assert').deepStrictEqual,app=require('./_app.js');
 const W=(a=0,b=0)=>[{id:'w1',name:'Cash',color:'#2563eb',init:a},{id:'w2',name:'BCA',color:'#14b8a6',init:b}];
 const old={id:'t',type:'expense',amt:50000,date:'2026-12-01',cat:'c0',note:''};
 const bal=a=>a.run('[balance("w1"),balance("w2")]');

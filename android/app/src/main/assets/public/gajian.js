@@ -2,15 +2,24 @@
 //  db.payday = 1..31 (bulan yang lebih pendek memakai hari terakhirnya), db.daylimit = nominal per hari.
 // Laporan aplikasi tetap per bulan kalender; hari gajian hanya dipakai untuk hitung mundur dan sisa uang sejak gajian terakhir.
 const payRule=()=>({every:'month',day:db.payday});
-// {start: gajian terakhir (hari ini termasuk), dates: gajian berikutnya} atau null kalau belum diatur
+// Gaji sering masuk maju (libur) atau mundur beberapa hari. Cari pemasukan gaji yang sebenarnya, paling jauh PAY_NEAR hari dari jadwal.
+// Dianggap gaji: catatannya menyebut gaji, atau nominalnya minimal setengah dari pemasukan terbesar dua bulan terakhir (refund & uang kecil tidak ikut).
+const PAY_NEAR=7;
+function salaryOn(due,t){
+ const from=Jadwal.addDays(due,-PAY_NEAR),end=Jadwal.addDays(due,PAY_NEAR),to=end<t?end:t,inc=flowTx({from:Jadwal.addDays(t,-62),to:t}).filter(x=>x.type=='income');
+ const top=inc.reduce((m,x)=>Math.max(m,x.amt),0),named=x=>/\b(gaji|gajian|salary|payroll|upah)\b/i.test(x.note||'');
+ return inc.filter(x=>x.date>=from&&x.date<=to&&(named(x)||x.amt*2>=top)).sort((a,b)=>named(b)-named(a)||b.amt-a.amt||a.date.localeCompare(b.date))[0]?.date}
+// {start: gaji terakhir masuk (hari ini termasuk), dates: gajian berikutnya} atau null kalau belum diatur
 function paydayDates(n=3){if(!db.payday)return null;const t=todayStr();
- return{start:Jadwal.recDates(payRule(),Jadwal.addDays(t,-62),t).pop(),dates:Jadwal.recDates(payRule(),t,Jadwal.addDays(t,31*n+31),n)}}
+ const last=Jadwal.recDates(payRule(),Jadwal.addDays(t,-62),t).pop(),dates=Jadwal.recDates(payRule(),t,Jadwal.addDays(t,31*n+62),n+1);
+ const early=Jadwal.diff(t,dates[0])<=PAY_NEAR&&salaryOn(dates[0],t);   // gaji berikutnya sudah masuk lebih awal
+ return early?{start:early,dates:dates.slice(1)}:{start:salaryOn(last,t)||last,dates:dates.slice(0,n)}}
 const payLeft=start=>{const l=flowTx({from:start,to:todayStr()});return sumT(l,'income')+sumT(l,'withdraw')-sumT(l,'expense')-sumT(l,'save')};
 function paydayState(show){const p=paydayDates();return p&&{...p,...(show?{left:payLeft(p.start)}:{})}}
 function paydayCard(){
  const p=paydayDates(1),opt=Array.from({length:31},(_,i)=>`<option value="${i+1}" ${db.payday==i+1?'selected':''}>Tanggal ${i+1}</option>`).join('');
  return card('Hari gajian',`<label>Gajian setiap<select id="payday"><option value="">Belum diatur</option>${opt}</select></label>
-  <p class="muted" style="margin:10px 0 0">${p?`Berikutnya ${Period.short(p.dates[0])}, ${Jadwal.diff(todayStr(),p.dates[0])} hari lagi. Sisa uang sejak gajian terakhir (${Period.short(p.start)}): ${rp(payLeft(p.start))}.`:'Dipakai untuk hitung mundur gajian di widget.'} Kalau bulannya lebih pendek, dipakai hari terakhir bulan itu. Laporan tetap per bulan kalender.</p>`)}
+  <p class="muted" style="margin:10px 0 0">${p?`Berikutnya ${Period.short(p.dates[0])}, ${Jadwal.diff(todayStr(),p.dates[0])} hari lagi. Sisa uang sejak gaji terakhir (${Period.short(p.start)}): ${rp(payLeft(p.start))}.`:'Dipakai untuk hitung mundur gajian di widget.'} Kalau bulannya lebih pendek, dipakai hari terakhir bulan itu. Laporan tetap per bulan kalender.</p>`)}
 document.addEventListener('change',e=>{if(e.target.id!='payday')return;const v=+e.target.value;if(v)db.payday=v;else delete db.payday;persist();render();toast(v?'Hari gajian disimpan':'Hari gajian dihapus',null,'ok')});
 
 const daySpent=d=>sumT(flowTx({from:d,to:d}),'expense');

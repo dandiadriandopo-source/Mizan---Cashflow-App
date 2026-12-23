@@ -41,7 +41,7 @@ function autoRun(){
  if(changed)persist();
  if(made.length)setAutoIds([...autoIds(),...made.map(t=>t.id)]);
  return made}
-function autoCard(){const ids=new Set(autoIds()),l=db.tx.filter(t=>ids.has(t.id)).sort((a,b)=>b.date.localeCompare(a.date));if(!l.length)return'';
+function autoCard(){const ids=new Set(autoIds()),l=newest(db.tx.filter(t=>ids.has(t.id)));if(!l.length)return'';
  return card(`Tercatat otomatis (${l.length})`,rows(l.slice(0,3))+(l.length>3?`<p class="muted" style="margin:10px 4px 0">${l.length-3} lainnya ada di tab Transaksi.</p>`:''),'<button class="soft sm" data-act="autook">Oke</button>','wide')}
 ACTS.autook=()=>{setAutoIds([]);render()};
 

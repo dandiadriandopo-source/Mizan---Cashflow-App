@@ -5,9 +5,13 @@ const defWallet=()=>wallets()[0]?.id||'';
 const wal=id=>wallets().find(w=>w.id==id);
 const walOf=t=>t.w&&wal(t.w)?t.w:defWallet();
 const flowOf=t=>t.type=='income'||t.type=='withdraw'?t.amt:t.type=='expense'||t.type=='save'?-t.amt:0;
-function flowsFor(id){let s=0;for(const t of db.tx){if(t.type=='transfer'){if(t.w==id)s-=t.amt;if(t.w2==id)s+=t.amt}else if(walOf(t)==id)s+=flowOf(t)}return s}
-const balance=id=>(wal(id)?.init||0)+flowsFor(id);
-const totalBalance=()=>wallets().reduce((s,w)=>s+balance(w.id),0);
+// Saldo dihitung sampai `until` (biasanya hari ini). Transaksi bertanggal depan baru memengaruhi saldo saat tanggalnya tiba.
+function flowsFor(id,until=today){let s=0;for(const t of db.tx){if(t.date>until)continue;if(t.type=='transfer'){if(t.w==id)s-=t.amt;if(t.w2==id)s+=t.amt}else if(walOf(t)==id)s+=flowOf(t)}return s}
+const balance=(id,until=today)=>(wal(id)?.init||0)+flowsFor(id,until);
+const totalBalance=(until=today)=>wallets().reduce((s,w)=>s+balance(w.id,until),0);
+const upcoming=()=>db.tx.reduce((s,t)=>t.date>today?s+flowOf(t):s,0);
+// Dompet pertama menampung semua catatan lama yang belum punya dompet; dompet berikutnya mulai dari nol.
+const newWalBase=()=>wallets().length?0:db.tx.reduce((s,t)=>t.date<=today?s+flowOf(t):s,0);
 const lastWal=()=>{try{const v=localStorage.getItem('mizan-lastwal');return v&&wal(v)?v:''}catch{return''}};
 const setLastWal=v=>{try{localStorage.setItem('mizan-lastwal',v)}catch{}};
 const nextColor=()=>PALETTE[wallets().length%PALETTE.length];
@@ -31,25 +35,25 @@ function walView(){
   <div class="acts" style="margin-top:12px"><button class="soft" data-act="trfnew" ${ws.length<2?'disabled title="Butuh minimal 2 dompet"':''}>Pindahkan saldo</button><button class="add" data-act="walnew">+ Dompet</button></div>
   <p class="muted" style="margin:12px 0 0">Transaksi lama yang belum punya dompet dihitung ke dompet <b>Utama</b>. Ubah lewat mengedit transaksinya, atau jadikan dompet lain sebagai utama di menu Atur.</p>`
   :`<p class="muted" style="margin:0 0 10px">Buat dompet untuk melihat saldo per akun. Pilih salah satu untuk mulai:</p><div class="chips">${SEEDS.map(s=>`<button type="button" class="chip pick" data-act="walseed" data-v="${s}">${s}</button>`).join('')}</div><button class="soft" data-act="walnew" style="margin-top:6px">Dompet lain…</button>`,'')}
- ${ws.length?card('Transfer terakhir',rows(db.tx.filter(t=>t.type=='transfer').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5))):''}</div>`;
+ ${ws.length?card('Transfer terakhir',rows(newest(db.tx.filter(t=>t.type=='transfer')).slice(0,5))):''}</div>`;
 }
 let walEdit=null,walMode='init';
 // Isi kolom saldo sebagai angka, termasuk minus. null = belum diisi.
 const walBal=()=>{const s=$('#walbal').value;return/\d/.test(s)?(/^\s*[-−]/.test(s)?-1:1)*+s.replace(/\D/g,''):null};
 // Saldo dompet != cash flow. Saat saldo diisi/diubah, user memilih: koreksi saldo (cash flow tidak berubah) atau catat sebagai pemasukan/pengeluaran.
 function walModeUi(){
- const w=walEdit?wal(walEdit):null,raw=walBal(),v=raw||0,d=w?v-balance(w.id):v;
+ const w=walEdit?wal(walEdit):null,raw=walBal(),v=raw||0,base=w?balance(w.id):newWalBase(),d=v-base;
  const show=raw!==null&&d!==0;$('#walmodebox').hidden=!show;if(!show){walMode='init';return}
  const inc=d>0,amt=rp(Math.abs(d));
  $('#walmode').innerHTML=`<button type="button" data-act="walmode" data-v="init" class="${walMode=='init'?'on':''}">${w?'Koreksi saldo':'Saldo awal'}</button><button type="button" data-act="walmode" data-v="tx" class="${walMode=='tx'?'on':''}">${inc?'Catat pemasukan':'Catat pengeluaran'} ${amt}</button>`;
  $('#walmodehint').textContent=walMode=='init'
-  ?(w?'Hanya saldo dompet yang berubah. Pemasukan, pengeluaran, dan cash flow tidak berubah.':'Uang yang sudah ada sebelum kamu mulai mencatat. Tidak dihitung sebagai pemasukan.')
+  ?(w?'Hanya saldo dompet yang berubah. Pemasukan, pengeluaran, dan cash flow tidak berubah.':'Uang yang sudah ada sebelum kamu mulai mencatat. Tidak dihitung sebagai pemasukan.'+(base?' Catatan lamamu sudah diperhitungkan, jadi saldo dompet tepat '+rp(v)+'.':''))
   :(inc?'Muncul sebagai transaksi pemasukan di Dashboard dan menambah cash flow bulan ini.':'Muncul sebagai transaksi pengeluaran (kategori Lainnya) dan mengurangi cash flow bulan ini.');
 }
 ACTS.walmode=b=>{walMode=b.dataset.v;walModeUi()};
 document.addEventListener('input',e=>{if(e.target.id=='walbal')walModeUi()});
 const INFO={
- saldo:['Total saldo','Posisi uangmu sekarang: saldo awal + semua pemasukan − pengeluaran − tabungan, sejak mulai mencatat. Angka ini tidak bergantung pada periode yang dipilih.'],
+ saldo:['Total saldo','Posisi uangmu hari ini: saldo awal + semua pemasukan − pengeluaran − tabungan, sejak mulai mencatat. Transaksi bertanggal depan belum dihitung sampai tanggalnya tiba. Angka ini tidak bergantung pada periode yang dipilih.'],
  arus:['Arus kas','Pergerakan uang pada periode yang dipilih: pemasukan − pengeluaran − nabung. Mengisi atau mengoreksi saldo dompet tidak dihitung, kecuali kamu memilih mencatatnya sebagai pemasukan atau pengeluaran.']
 };
 ACTS.info=b=>{const[t,x]=INFO[b.dataset.v]||['',''];$('#infotitle').textContent=t;$('#infotext').textContent=x;$('#infodlg').showModal()};
@@ -57,7 +61,7 @@ function openWal(w,seed){
  walEdit=w?.id||null;$('#waltitle').textContent=w?'Atur dompet':'Dompet baru';
  $('#walname').value=w?.name||seed||'';$('#walcolor').value=w?.color||nextColor();$('#walkw').value=w?.kw||'';
  $('#walbal').value=w?balance(w.id).toLocaleString('id-ID'):'';$('#walbal').placeholder='0';$('#walerr').textContent='';
- walMode='init';$('#walballbl').firstChild.textContent=w?'Saldo sekarang (Rp). Ubah untuk menyesuaikan':'Saldo awal (Rp): uang yang sudah kamu punya, bukan pemasukan';walModeUi();
+ walMode='init';$('#walballbl').firstChild.textContent=w?'Saldo sekarang (Rp). Ubah untuk menyesuaikan':'Saldo sekarang (Rp): uang yang ada di dompet ini hari ini';walModeUi();
  $('#walmain').hidden=!w||wallets()[0]?.id==w.id;$('#waldel').hidden=!w;$('#waldlg').showModal();
 }
 ACTS.walnew=()=>openWal(null);
@@ -73,8 +77,9 @@ FORMS.walform=()=>{
   if(bal!==null&&bal!==balance(w.id)){const d=bal-balance(w.id);
    if(walMode=='tx')adj={type:d>0?'income':'expense',amt:Math.abs(d),note:'Penyesuaian saldo',w:w.id};
    else w.init=bal-flowsFor(w.id)}}                 // koreksi: hitung saldo awal agar saldo cocok, cash flow tidak berubah
- else{const w={id:uid(),name,color,init:0};if(kw)w.kw=kw;ws.push(w);
-  if(bal){if(walMode=='tx')adj={type:bal>0?'income':'expense',amt:Math.abs(bal),note:'Saldo awal',w:w.id};else w.init=bal}}
+ else{const base=newWalBase(),w={id:uid(),name,color,init:0};if(kw)w.kw=kw;ws.push(w);
+  const d=bal===null?0:bal-base;
+  if(d){if(walMode=='tx')adj={type:d>0?'income':'expense',amt:Math.abs(d),note:'Saldo awal',w:w.id};else w.init=d}}
  if(adj){const t={id:uid(),date:today,...adj};if(t.type=='expense')t.cat=(db.cats.find(c=>/lain/i.test(c.name))||db.cats.at(-1)).id;db.tx.push(t)}
  persist();$('#waldlg').close();render();toast('Dompet disimpan',null,'ok');
 };
@@ -100,6 +105,6 @@ FORMS.trfform=()=>{
  if(f==to)return $('#trferr').textContent='Dompet asal dan tujuan harus berbeda.';
  if(!a)return $('#trferr').textContent='Nominal harus lebih dari 0.';if(!d)return $('#trferr').textContent='Isi tanggal dulu.';
  const t={id:trfEdit||uid(),type:'transfer',amt:a,date:d,note:$('#trfnote').value.trim().slice(0,100),w:f,w2:to};
- db.tx=db.tx.filter(x=>x.id!=t.id).concat(t);persist();$('#trfdlg').close();render();toast('Saldo dipindahkan',null,'ok');
+ putTx(t);persist();$('#trfdlg').close();render();toast('Saldo dipindahkan',null,'ok');
 };
 ACTS.trfdel=()=>{if(!trfEdit||!confirm('Hapus transfer ini?'))return;db.tx=db.tx.filter(x=>x.id!=trfEdit);persist();$('#trfdlg').close();render()};

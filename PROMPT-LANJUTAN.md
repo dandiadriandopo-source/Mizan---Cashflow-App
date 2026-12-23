@@ -14,6 +14,13 @@ Konteks:
 - Desain: #2563eb, background #f4f5f8, kartu putih radius 19px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
+Setelah v1.6.0 (belum dirilis):
+- [x] Saldo = sampai hari ini (`balance(id,until)`); transaksi bertanggal depan tampil sebagai "Akan datang". Dompet pertama: saldo awal dihitung mundur dari catatan lama (`newWalBase`).
+- [x] Simpan/ubah transaksi lewat `putTx`, urutkan lewat `newest` (urutan array = urutan dicatat). Pembanding bulan berjalan memakai tanggal yang sama (`Period.curRange/cmpRange`). Gajian mengikuti tanggal gaji masuk (`salaryOn`, maks. 7 hari dari jadwal).
+- [x] `budgetGap()`: peringatan kalau sisa anggaran > saldo sampai akhir bulan, tidak memblokir.
+- [x] Backup otomatis punya seri (`mizan-auto-TANGGAL-seri.json`): seri baru setelah Lupa PIN / hapus semua / pulihkan. Rotasi hanya di seri yang sama, data kosong tidak ditulis otomatis.
+- [x] Aplikasi toko (`SHOPS` di notif-bank.js, `isShop` di MizanText.java, jaga tetap sama): promo disaring di native.
+
 Status v1.6.0 (versionCode 10), widget baru & pengingat otomatis:
 - [x] 11 widget (`MizanWidgets.Kind`): provider di `MizanWidgetProviders.java`, kecuali Catat suara di `MizanWidgetProvider` (nama kelas jangan diubah, dipakai widget yang sudah terpasang). Semua digambar `MizanWidgets.java` dengan RemoteViews: daftar `Variant` (tata letak + ukuran minimum dp); Android 12+ memakai `RemoteViews(Map<SizeF,...>)`, versi lama memilih dari opsi widget. Layout `w_*.xml` dipakai bersama.
 - [x] Tema widget: warna `w_*` di values/values-night untuk "Ikut HP"; `MizanSkin.java` memasang warna tetap kalau user memilih Terang/Gelap. RemoteViews tidak bisa memakai font Urbanist, jadi widget memakai font sistem.

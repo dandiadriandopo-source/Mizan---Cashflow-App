@@ -136,7 +136,7 @@ const AppLock=(()=>{
  ACTS.lockforgot=()=>{
   const t=prompt('Lupa PIN tidak bisa dipulihkan karena data hanya ada di HP ini.\n\nKalau lanjut, SEMUA data transaksi dihapus dari HP ini dan kunci dimatikan. Kamu bisa memulihkan dari file backup setelahnya.\n\nKetik HAPUS untuk melanjutkan:');
   if((t||'').trim().toUpperCase()!='HAPUS')return;
-  db=fresh();Inbox.wipe();persist();try{localStorage.removeItem(LK)}catch{}S.locked=false;close();applySecure();render();syncReminders();toast('Data dihapus. Pulihkan dari backup lewat Setelan.')};
+  Backup.newSeries();db=fresh();Inbox.wipe();persist();try{localStorage.removeItem(LK)}catch{}S.locked=false;close();applySecure();render();syncReminders();toast('Data dihapus. Pulihkan dari backup lewat Setelan.')};
  document.addEventListener('change',e=>{if(e.target.id=='lgrace')put({grace:+e.target.value})});
  /* ---- kartu Setelan ---- */
  function settingsHtml(){
@@ -164,14 +164,19 @@ const Backup=(()=>{
  const P=(m,o)=>window.Capacitor.nativePromise('MizanBackup',m,o||{});
  const EVERY=[[1,'Setiap hari'],[3,'Setiap 3 hari'],[7,'Setiap minggu']];
  let busy=false;
+ // Data dihapus (Lupa PIN, Hapus semua) atau diganti (pulihkan backup): mulai seri file baru.
+ // Backup hanya menimpa dan merotasi file seri yang sama, jadi file dari sebelum data hilang tidak pernah tersentuh.
+ const newSeries=()=>set({series:Date.now().toString(36)});
+ const isEmpty=()=>!['tx','wallets','rec','bills','budgets','goals'].some(k=>db[k]?.length);
  const ageDays=()=>{const a=get().at;return a?(Date.now()-a)/864e5:Infinity};
  const fmt=ms=>{const d=new Date(ms);return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}, ${p2(d.getHours())}.${p2(d.getMinutes())}`};
  async function run(manual){
   const c=get();if(busy)return false;
   if(!native()||!c.uri)return false;
+  if(!manual&&isEmpty())return false;
   busy=true;
   try{
-   await P('writeBackup',{uri:c.uri,name:`mizan-auto-${todayStr()}.json`,data:JSON.stringify(db),keep:7});
+   await P('writeBackup',{uri:c.uri,name:`mizan-auto-${todayStr()}${c.series?'-'+c.series:''}.json`,data:JSON.stringify(db),keep:7});
    set({at:Date.now(),how:'folder',err:''});
    if(manual)toast(`Backup tersimpan di folder “${c.name||'backup'}”`,null,'ok');
    if(view=='pref')render();
@@ -187,7 +192,7 @@ const Backup=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)maybe()});
  ACTS.bkpick=async()=>{
   AppLock.holdOff(180);
-  try{const r=await P('pickFolder');set({uri:r.uri,name:r.name,auto:true,every:get().every||1,err:''});render();await run(true)}
+  try{const r=await P('pickFolder');if(!get().uri)newSeries();set({uri:r.uri,name:r.name,auto:true,every:get().every||1,err:''});render();await run(true)}
   catch(e){if(e?.code!='cancelled')alert('Folder tidak bisa dipilih: '+(e?.message||e))}
  };
  ACTS.bknow=()=>{if(native()&&get().uri)run(true);else{view='pref';render();scrollTo(0,0)}};
@@ -201,13 +206,13 @@ const Backup=(()=>{
   ${c.err?`<p class="err" role="alert">${esc(c.err)}</p>`:''}
   ${native()?`<div class="mrow" style="cursor:default"><i class="ic">${svg(ICON.cloud)}</i><span>${c.uri?'Folder: '+esc(c.name||'dipilih'):'Belum memilih folder'}</span></div>
    <div class="acts" style="margin:10px 0"><button class="${c.uri?'soft':'primary'}" ${c.uri?'':'style="margin:0"'} data-act="bkpick">${c.uri?'Ganti folder':'Pilih folder backup'}</button>${has?'<button class="soft" data-act="bknow">Backup sekarang</button>':''}</div>
-   ${has?`<label class="chk"><input type="checkbox" ${c.auto?'checked':''} data-act="bkauto" aria-label="Backup otomatis"><span>Backup otomatis<small>Berjalan saat Mizan dibuka atau ditutup, bila sudah waktunya. Hanya 7 file terakhir disimpan.</small></span></label>
+   ${has?`<label class="chk"><input type="checkbox" ${c.auto?'checked':''} data-act="bkauto" aria-label="Backup otomatis"><span>Backup otomatis<small>Berjalan saat Mizan dibuka atau ditutup, bila sudah waktunya. Hanya 7 file terakhir disimpan. File dari sebelum data dihapus atau dipulihkan tidak ditimpa.</small></span></label>
    <label style="margin-top:10px">Seberapa sering<select id="bkevery">${EVERY.map(([v,l])=>`<option value="${v}" ${(c.every||1)==v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}`:'<p class="muted">Backup otomatis ke folder hanya tersedia di aplikasi Android. Di browser, pakai Unduh backup di bawah.</p>'}
   <p class="muted" style="margin:12px 0 0">Pilih folder yang bisa kamu akses dari komputer atau Google Drive, supaya backup tetap ada kalau HP rusak atau hilang. File berisi seluruh datamu sebagai teks biasa: tidak dienkripsi dan tidak terkunci PIN.</p>`)}
  function banner(){
   const c=get();if(!db.tx.length||ageDays()<7||(c.snooze||0)>Date.now())return'';
   const txt=c.at?`Terakhir backup ${Math.floor(ageDays())} hari lalu.`:'Datamu belum pernah dibackup.';
   return card('Backup data',`<p class="muted" style="margin:0 0 10px">${txt} Kalau HP hilang atau rusak, catatan keuanganmu ikut hilang.</p><div class="acts"><button class="soft" data-act="bksnooze">Nanti</button><button class="add" ${native()&&c.uri?'data-act="bknow"':'data-view="pref"'}>${native()&&c.uri?'Backup sekarang':'Atur backup'}</button></div>`,'','wide')}
- return{run,maybe,banner,settingsHtml,mark:how=>set({at:Date.now(),how,err:''})};
+ return{run,maybe,newSeries,banner,settingsHtml,mark:how=>set({at:Date.now(),how,err:''})};
 })();
 function backupBanner(){return Backup.banner()}

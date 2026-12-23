@@ -34,13 +34,18 @@ const Period=(()=>{
   if(P.kind=='month'){month=shiftMonth(month,dir);P.id='m0';return}
   const r=range(),len=diff(r.from,r.to)+1;P.id='custom';P.from=addDays(r.from,dir*len);P.to=addDays(r.to,dir*len);month=P.to.slice(0,7);
  }
- function cmpRange(){
-  if(cmp=='off')return null;const r=range();
-  if(cmp=='yoy')return{from:addDays(r.from,-365),to:addDays(r.to,-365)};
-  if(P.kind=='month')return monthRange(shiftMonth(month,-1));
-  const len=diff(r.from,r.to)+1;return{from:addDays(r.from,-len),to:addDays(r.from,-1)};
+ // Periode yang masih berjalan dibandingkan sampai hari ini saja, dengan tanggal yang sama di periode pembanding.
+ const running=()=>{const r=range();return r.from<=today&&r.to>today};
+ const curRange=()=>{const r=range();return running()?{from:r.from,to:today}:r};
+ const sameDay=(m,d)=>{const e=monthRange(m).to,x=`${m}-${d}`;return x<e?x:e};
+ // full: seluruh periode pembanding (untuk garis di grafik kumulatif)
+ function cmpRange(full){
+  if(cmp=='off')return null;const r=range(),c=full?r:curRange();
+  if(P.kind=='month'){const m=shiftMonth(month,cmp=='yoy'?-12:-1),mr=monthRange(m);return c.to==r.to?mr:{from:mr.from,to:sameDay(m,c.to.slice(8))}}
+  if(cmp=='yoy'){const y=s=>sameDay(shiftMonth(s.slice(0,7),-12),s.slice(8));return{from:y(c.from),to:y(c.to)}}
+  const from=addDays(r.from,-diff(r.from,r.to)-1);return{from,to:addDays(from,diff(c.from,c.to))};
  }
- const cmpLabel=()=>cmp=='yoy'?'tahun lalu':P.kind=='month'?'bulan lalu':'periode sebelumnya';
+ const cmpLabel=full=>(!full&&running()?P.kind=='month'?'tanggal yang sama ':'hari yang sama di ':'')+(cmp=='yoy'?'tahun lalu':P.kind=='month'?'bulan lalu':'periode sebelumnya');
  const spanMonths=()=>{const r=range();return(+r.to.slice(0,4)-+r.from.slice(0,4))*12+(+r.to.slice(5,7)-+r.from.slice(5,7))+1};
  /* ---- dialog pemilih ---- */
  let monthOnly=false;
@@ -64,7 +69,7 @@ const Period=(()=>{
   setRange('custom',f,t);done()};
  ACTS.percmp=b=>{cmp=b.dataset.v;try{localStorage.setItem('mizan-cmp',cmp)}catch{}done()};
  document.addEventListener('change',e=>{if(e.target.id=='permonth'&&e.target.value){P.kind='month';P.id='m0';month=e.target.value;done()}});
- return{P,range,label,inR,inPeriod,shift,preset,cmpRange,cmpLabel,spanMonths,open,addDays,parse,iso,diff,monthRange,short,shiftMonth,
+ return{P,range,curRange,label,inR,inPeriod,shift,preset,cmpRange,cmpLabel,spanMonths,open,addDays,parse,iso,diff,monthRange,short,shiftMonth,
   get cmp(){return cmp},isMonth:()=>P.kind=='month',
-  txs:()=>db.tx.filter(inPeriod).sort((a,b)=>b.date.localeCompare(a.date))};
+  txs:()=>newest(db.tx.filter(inPeriod))};
 })();

@@ -22,17 +22,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * Backup otomatis ke folder pilihan user lewat Storage Access Framework (tanpa izin storage khusus).
- * User memilih folder sekali; izin disimpan permanen. File: mizan-auto-YYYY-MM-DD.json, hanya N terbaru disimpan.
+ * User memilih folder sekali; izin disimpan permanen. File: mizan-auto-YYYY-MM-DD[-seri].json, hanya N terbaru
+ * per seri disimpan. Seri berganti saat data dihapus/dipulihkan, jadi backup dari sebelumnya tidak ditimpa atau dirotasi.
  * Metode JS: pickFolder, writeBackup {uri,name,data,keep}, checkFolder {uri}.
  */
 @CapacitorPlugin(name = "MizanBackup")
 public class MizanBackupPlugin extends Plugin {
-
-    private static final Pattern AUTO_NAME = Pattern.compile("^mizan-auto-\\d{4}-\\d{2}-\\d{2}\\.json$");
 
     @PluginMethod
     public void pickFolder(PluginCall call) {
@@ -90,7 +88,7 @@ public class MizanBackupPlugin extends Plugin {
         final String name = call.getString("name", "");
         final String data = call.getString("data", "");
         final int keep = Math.max(1, call.getInt("keep", 7));
-        if (uriStr.isEmpty() || !AUTO_NAME.matcher(name).matches() || data.isEmpty()) {
+        if (uriStr.isEmpty() || MizanText.backupSeries(name) == null || data.isEmpty()) {
             call.reject("Parameter backup tidak valid", "invalid");
             return;
         }
@@ -118,7 +116,7 @@ public class MizanBackupPlugin extends Plugin {
                             while (c.moveToNext()) {
                                 String id = c.getString(0);
                                 String nm = c.getString(1);
-                                if (nm != null && AUTO_NAME.matcher(nm).matches()) existing.add(new String[] { id, nm });
+                                if (nm != null && MizanText.backupSeries(name).equals(MizanText.backupSeries(nm))) existing.add(new String[] { id, nm });
                             }
                         } finally {
                             c.close();
