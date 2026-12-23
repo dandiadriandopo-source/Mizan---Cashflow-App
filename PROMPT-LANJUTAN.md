@@ -14,7 +14,7 @@ Konteks:
 - Desain: #2563eb, background #f4f5f8, kartu putih radius 19px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
-Setelah v1.6.0 (belum dirilis):
+Status v1.7.0 (versionCode 11):
 - [x] Saldo = sampai hari ini (`balance(id,until)`); transaksi bertanggal depan tampil sebagai "Akan datang". Dompet pertama: saldo awal dihitung mundur dari catatan lama (`newWalBase`).
 - [x] Simpan/ubah transaksi lewat `putTx`, urutkan lewat `newest` (urutan array = urutan dicatat). Pembanding bulan berjalan memakai tanggal yang sama (`Period.curRange/cmpRange`). Gajian mengikuti tanggal gaji masuk (`salaryOn`, maks. 7 hari dari jadwal).
 - [x] `budgetGap()`: peringatan kalau sisa anggaran > saldo sampai akhir bulan, tidak memblokir.
