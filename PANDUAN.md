@@ -65,7 +65,13 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 - Satu ketukan membuka Mizan dan langsung mendengarkan. Kalau kunci PIN/sidik jari aktif, masukkan dulu, setelah itu mic otomatis menyala. Android tidak mengizinkan widget merekam sendiri, jadi aplikasinya tetap terbuka sebentar untuk kamu cek dan simpan hasilnya.
 - Saldo dompet vs cash flow: mengisi saldo dompet = saldo awal (tidak dihitung pemasukan). Pilih "Catat pemasukan" kalau uang itu memang penghasilan bulan ini.
 
-## I. Widget baru dan pengingat otomatis
+## I. Tagihan, berulang otomatis, tag, peringatan pengeluaran
+- **Tagihan & cicilan**: Setelan > Tagihan & cicilan > Tambah. Tekan Bayar untuk mencatat pengeluarannya; nominal boleh diubah saat membayar. Kalau pembayarannya sudah tercatat (misal dari usulan notifikasi), pilih "Sudah tercatat, tandai lunas saja" supaya tidak dobel. Menghapus transaksi pembayaran membuat tagihannya kembali belum dibayar.
+- **Berulang otomatis**: Setelan > Transaksi berulang > ✎ > Catat otomatis sesuai jadwal (harian, mingguan, bulanan). Dicatat saat Mizan dibuka; jadwal yang terlewat ikut masuk dengan tanggal aslinya. Transaksi berulang lama tetap manual sampai kamu menyalakannya.
+- **Tag**: isi di form catat, pisahkan dengan koma. Ketuk tag di tab Transaksi untuk menyaring, atau cari `#kantor`.
+- **Peringatan pengeluaran**: muncul di Dashboard, pengaturannya di Setelan > Peringatan pengeluaran. Kenaikan membandingkan tanggal yang sama di bulan lalu, dengan jumlah hari yang sama. Dihitung di HP, tanpa internet.
+
+## J. Widget baru dan pengingat otomatis
 - **Tiga widget**: Ringkasan (pemasukan, pengeluaran, saran catatan), Saran catatan, dan Catat suara. Tempelkan lewat Setelan > Widget layar utama, atau tekan lama layar utama HP > Widget > Mizan. Tekan lama widget lalu tarik tepinya untuk mengubah ukuran, dari seukuran ikon sampai kartu besar.
 - **Nominal di widget** terlihat tanpa PIN Mizan. Matikan di Setelan > Widget layar utama kalau tidak mau. Kalau kunci PIN aktif, nominal otomatis tersembunyi sampai kamu menyalakannya.
 - **Pengingat otomatis**: jam 21.00 (bisa diubah), hanya kalau seharian belum mencatat.
