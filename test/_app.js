@@ -14,5 +14,5 @@ function app(db,last,o={}){
  vm.runInContext('render=()=>{};persist=()=>{};globalThis.Inbox??={saved(){}};',c);
  c.__d=JSON.stringify({cats:cat,...db});vm.runInContext('db=JSON.parse(__d)',c);
  const run=s=>JSON.parse(vm.runInContext(`JSON.stringify(${s})`,c));
- return{run,get,ls,type:(id,v)=>{const t=get('#'+id);t.id=id;t.value=v;t.classList.contains=k=>k=='money';on.input.forEach(f=>f({target:t}));return t.value}}}
+ return{run,get,ls,on,type:(id,v)=>{const t=get('#'+id);t.id=id;t.value=v;t.classList.contains=k=>k=='money';on.input.forEach(f=>f({target:t}));return t.value}}}
 module.exports=app;

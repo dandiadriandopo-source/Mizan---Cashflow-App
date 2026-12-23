@@ -96,3 +96,13 @@ test('catatan ganda: tagihan, berulang, transfer sendiri, dan catatan yang sama'
 test('catatan baru bertanggal hari ini walau sedang melihat bulan lain',()=>{const a=app({tx:[]},'',on(D));a.run('(Period.shift(-1),open_(null),1)');eq(a.get('#date').value,D)});
 test('halaman kebijakan privasi untuk Play Store sama dengan yang di aplikasi (npm run privasi)',()=>{
  eq(require('node:fs').readFileSync(require('node:path').join(__dirname,'../play-store/privacy-policy.html'),'utf8'),require('../www/privasi.js').halaman())});
+test('pulihkan backup: berhasil dengan jalan kembali, dan file rusak tidak mengubah data',async()=>{
+ const a=app({tx:[T('kini','income',1,D)]},'',on(D));a.run('(Backup={newSeries(){}},syncReminders=()=>{},msg=[],undo=null,alert=m=>msg.push(m),toast=(m,u)=>{msg.push(m);undo=u},1)');
+ const pick=async s=>{a.on.change.forEach(f=>f({target:{id:'file',files:[{text:async()=>s}],dataset:{}}}));await new Promise(r=>setTimeout(r,5));return a.run('[db.tx.map(t=>t.id),msg.at(-1)]')};
+ eq((await pick('bukan json'))[0],['kini']);eq((await pick('{"cats":[]}'))[0],['kini']);
+ // bentuk data versi 1.2: tanpa dompet, tagihan, dan anggaran
+ eq(await pick(JSON.stringify({cats:[{id:'c0',name:'Makan',color:'#2563eb'}],tx:[T('lama','expense',5000,'2026-01-02')],rem:['20:00']})),[['lama'],'Backup dipulihkan: 1 transaksi']);
+ a.run('(undo(),1)');eq(a.run('db.tx[0].id'),'kini')});
+test('kolom file tidak berada di bagian yang digambar ulang',()=>{
+ const fs=require('node:fs'),dir=require('node:path').join(__dirname,'../www/'),view=fs.readdirSync(dir).filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync(dir+f,'utf8')).join('');
+ eq(/<input[^>]*type="file"/.test(view),false);eq(fs.readFileSync(dir+'index.html','utf8').match(/<input type="file" id="\w+"/g).length,3)});
