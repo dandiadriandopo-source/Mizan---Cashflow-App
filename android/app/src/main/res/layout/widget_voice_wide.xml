@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="horizontal"
+    android:padding="8dp"
+    android:gravity="center_vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
+    <ImageView
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/widget_btn_white"
+        android:contentDescription="@null"
+        android:padding="8dp"
+        android:src="@drawable/ic_widget_mic_brand" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="8dp">
+        <TextView
+            style="@style/WText.Title"
+            android:text="@string/widget_label"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
+        <TextView
+            style="@style/WText"
+            android:text="@string/widget_voice_hint"
+            android:textColor="#D6E2FF"
+            android:textSize="12sp"
+            android:layout_marginTop="3dp" />
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/w_add"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/widget_btn_glass"
+        android:contentDescription="@string/widget_add"
+        android:padding="9dp"
+        android:src="@drawable/ic_widget_plus" />
+</LinearLayout>

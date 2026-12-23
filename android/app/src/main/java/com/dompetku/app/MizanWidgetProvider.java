@@ -1,32 +1,23 @@
 package com.dompetku.app;
 
-import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
-import android.content.Intent;
-import android.widget.RemoteViews;
+import android.os.Bundle;
 
 /**
- * Widget layar utama "Catat suara". Android tidak mengizinkan widget merekam suara sendiri,
- * jadi satu ketukan membuka Mizan langsung dalam keadaan mendengarkan (setelah kunci PIN/sidik jari bila aktif).
+ * Widget "Catat suara". Android tidak mengizinkan widget merekam sendiri, jadi satu ketukan membuka Mizan langsung mendengarkan
+ * (setelah kunci PIN/sidik jari bila aktif). Nama kelas dipertahankan supaya widget yang sudah terpasang tetap hidup.
  */
 public class MizanWidgetProvider extends AppWidgetProvider {
     @Override
-    public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
-        Intent intent = new Intent(context, MainActivity.class);
-        intent.setAction(MainActivity.ACTION_VOICE);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pending = PendingIntent.getActivity(
-            context,
-            1,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        for (int id : appWidgetIds) {
-            RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_voice);
-            views.setOnClickPendingIntent(R.id.widget_root, pending);
-            manager.updateAppWidget(id, views);
-        }
+    public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        MizanWidgets.update(context, manager, MizanWidgets.Kind.VOICE, ids);
+        MizanAlerts.scheduleMidnight(context);
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+        MizanWidgets.update(context, manager, MizanWidgets.Kind.VOICE, new int[] { id });
     }
 }

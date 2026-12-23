@@ -10,7 +10,11 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     public static final String ACTION_VOICE = "com.dompetku.app.ACTION_VOICE";
-    /** Aksi dari widget / pintasan ikon yang menunggu diambil oleh JS ("voice"). */
+    public static final String ACTION_ADD = "com.dompetku.app.ACTION_ADD";
+    public static final String ACTION_INBOX = "com.dompetku.app.ACTION_INBOX";
+    public static final String ACTION_SETTINGS = "com.dompetku.app.ACTION_SETTINGS";
+    public static final String EXTRA_ID = "id";
+    /** Aksi dari widget / notifikasi / pintasan ikon yang menunggu diambil JS: "voice", "add", "inbox", "inbox:<id>", "settings". */
     public static volatile String pendingAction = "";
 
     @Override
@@ -20,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MizanSecurityPlugin.class);
         registerPlugin(MizanBackupPlugin.class);
         registerPlugin(MizanNotifPlugin.class);
+        registerPlugin(MizanWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         captureIntent(getIntent());
 
@@ -57,9 +62,24 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void captureIntent(Intent intent) {
-        if (intent != null && ACTION_VOICE.equals(intent.getAction())) {
-            pendingAction = "voice";
-            intent.setAction(Intent.ACTION_MAIN); // supaya tidak terpicu lagi saat Activity dibuat ulang
+        if (intent == null || intent.getAction() == null) return;
+        switch (intent.getAction()) {
+            case ACTION_VOICE:
+                pendingAction = "voice";
+                break;
+            case ACTION_ADD:
+                pendingAction = "add";
+                break;
+            case ACTION_SETTINGS:
+                pendingAction = "settings";
+                break;
+            case ACTION_INBOX:
+                String id = intent.getStringExtra(EXTRA_ID);
+                pendingAction = id != null && id.matches("\\w{1,64}") ? "inbox:" + id : "inbox";
+                break;
+            default:
+                return;
         }
+        intent.setAction(Intent.ACTION_MAIN); // supaya tidak terpicu lagi saat Activity dibuat ulang
     }
 }

@@ -31,7 +31,7 @@ function valid(s){
   &&(s.budgets===undefined||(Array.isArray(s.budgets)&&s.budgets.every(b=>b&&typeof b.cat=='string'&&/^\d{4}-\d{2}$/.test(b.from)&&Number.isSafeInteger(b.amt)&&b.amt>=0)))}
 function TYPES(){return{expense:'Pengeluaran',income:'Gaji / masuk',save:'Nabung',withdraw:'Tarik',transfer:'Transfer'}}
 const FORMTYPES=()=>{const o=TYPES();delete o.transfer;return o};   // transfer dibuat dari menu Dompet, bukan form catat
-function persist(){const snap=structuredClone(db);queue=queue.then(()=>idbPut(snap)).catch(()=>alert('Data gagal disimpan. Cek sisa penyimpanan HP kamu.'))}
+function persist(){const snap=structuredClone(db);queue=queue.then(()=>idbPut(snap)).catch(()=>alert('Data gagal disimpan. Cek sisa penyimpanan HP kamu.'));Auto.sync()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toLocaleString('id-ID');
@@ -96,7 +96,7 @@ function home(){
  return`<div class="grid"><div class="kpis"><div class="c hero"><div class="hl"><small>${hasW?'Total saldo':'Arus kas '+esc(Period.label())}</small><button type="button" class="ibtn" data-act="info" data-v="${hasW?'saldo':'arus'}" aria-label="Penjelasan">${svg(ICON.info)}</button></div><b class="n big" data-kpi="${hasW?'bal':'cf'}" data-v="${hasW?tb:cf}">${rp(hasW?tb:cf)}</b><div class="chips2">${hasW?`<span class="chipw">Arus kas ${esc(Period.label())} <b data-kpi="cf" data-v="${cf}">${rp(cf)}</b></span>`:''}<span class="chipw">Nabung bersih <b data-kpi="sv" data-v="${sv}">${rp(sv)}</b></span></div></div>
  <div class="c k2"><i class="kic up">${svg(ICON.inc)}</i><small>Pemasukan</small><b class="n" data-kpi="in" data-v="${inc}">${rp(inc)}</b>${pl?delta(inc,pinc,true):''}</div>
  <div class="c k2"><i class="kic dn">${svg(ICON.dec)}</i><small>Pengeluaran</small><b class="n" data-kpi="ex" data-v="${exp}">${rp(exp)}</b>${pl?delta(exp,pexp,false):''}</div></div>
- ${backupBanner()}${Inbox.card()}${walletStrip()}
+ ${backupBanner()}${Auto.banner()}${Inbox.card()}${walletStrip()}
  ${cashflowCard()}
  <div id="catcard" class="dc">${categoryCard()}</div>
  ${monthsCard()}
@@ -212,7 +212,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-act
  else if(b.id=='export'){if(native())return nativeExport();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`mizan-backup-${today}.json`;a.click();Backup.mark('unduh manual');setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
  else if(b.id=='import')$('#file').click();
  else if(b.id=='demo'){if(!inMonth().length||confirm('Bulan ini sudah ada data. Tetap tambahkan data contoh?')){demo();persist();view='home';render()}}
- else if(b.id=='wipe'){if(confirm('Hapus SEMUA data? Ini tidak bisa dibatalkan.')){db=fresh();persist();render();syncReminders()}}
+ else if(b.id=='wipe'){if(confirm('Hapus SEMUA data? Ini tidak bisa dibatalkan.')){db=fresh();Inbox.wipe();persist();render();syncReminders()}}
 });
 document.addEventListener('change',async e=>{
  if((e.target.id=='scanfile'||e.target.id=='camfile')&&e.target.files[0])return scan(e.target.files[0]);

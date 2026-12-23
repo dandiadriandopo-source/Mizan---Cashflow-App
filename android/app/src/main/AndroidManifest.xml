@@ -39,7 +39,7 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- v1.5.1: widget layar utama "Catat suara" -->
+        <!-- Widget layar utama: catat suara, ringkasan, saran catatan -->
         <receiver
             android:name=".MizanWidgetProvider"
             android:exported="true"
@@ -50,6 +50,42 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_voice_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanSummaryWidget"
+            android:exported="true"
+            android:label="@string/widget_sum_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sum_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MizanSuggestWidget"
+            android:exported="true"
+            android:label="@string/widget_sug_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sug_info" />
+        </receiver>
+
+        <!-- Pengingat "seharian belum mencatat" dan pergantian hari di widget -->
+        <receiver
+            android:name=".MizanAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
         </receiver>
 
         <!-- v1.5: pembacaan notifikasi bank/e-wallet (opt-in; user harus mengaktifkan "Akses notifikasi" di Pengaturan Android) -->
@@ -79,6 +115,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- memasang ulang alarm pengingat setelah HP dinyalakan -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- v1.3: input suara (SpeechRecognizer id-ID) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- v1.4: sidik jari untuk kunci aplikasi -->

@@ -136,7 +136,7 @@ const AppLock=(()=>{
  ACTS.lockforgot=()=>{
   const t=prompt('Lupa PIN tidak bisa dipulihkan karena data hanya ada di HP ini.\n\nKalau lanjut, SEMUA data transaksi dihapus dari HP ini dan kunci dimatikan. Kamu bisa memulihkan dari file backup setelahnya.\n\nKetik HAPUS untuk melanjutkan:');
   if((t||'').trim().toUpperCase()!='HAPUS')return;
-  db=fresh();persist();try{localStorage.removeItem(LK)}catch{}S.locked=false;close();applySecure();render();syncReminders();toast('Data dihapus. Pulihkan dari backup lewat Setelan.')};
+  db=fresh();Inbox.wipe();persist();try{localStorage.removeItem(LK)}catch{}S.locked=false;close();applySecure();render();syncReminders();toast('Data dihapus. Pulihkan dari backup lewat Setelan.')};
  document.addEventListener('change',e=>{if(e.target.id=='lgrace')put({grace:+e.target.value})});
  /* ---- kartu Setelan ---- */
  function settingsHtml(){

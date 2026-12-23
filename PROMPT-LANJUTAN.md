@@ -14,6 +14,14 @@ Konteks:
 - Desain: #2563eb, background #f4f5f8, kartu putih radius 19px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
+Widget baru & pengingat otomatis (belum menaikkan versionCode):
+- [x] Tiga widget: `MizanWidgetProvider` (Catat suara), `MizanSummaryWidget` (Ringkasan), `MizanSuggestWidget` (Saran catatan). Semua digambar `MizanWidgets.java`: daftar `Variant` (tata letak + ukuran minimum dp); Android 12+ memakai `RemoteViews(Map<SizeF,..>)`, di bawahnya memakai opsi ukuran. Layout RemoteViews hanya boleh memakai LinearLayout/FrameLayout/TextView/ImageView (bukan `View`/`Space`).
+- [x] `www/widget.js` (objek `Auto`) mengirim ringkasan ke native lewat `MizanWidget.update` tiap `persist()` / usulan berubah. Disimpan di noBackupFilesDir. Nominal disembunyikan = angkanya tidak dikirim. Default: tampil, kecuali kunci PIN aktif. Pengaturan: localStorage `mizan-auto`.
+- [x] Pengingat harian (`MizanAlarmReceiver` + `MizanAlerts.daily`, alarm tidak presisi, dipasang ulang setelah boot): hanya muncul kalau hari itu belum ada catatan. Transaksi bertanda `auto:true` tidak dihitung sebagai mencatat.
+- [x] Notifikasi saran catat (`MizanAlerts.suggest`): dari `MizanNotifService`, hanya kalau nominal dan arah uang jelas dan bukan promo/gagal/tagihan. Layar kunci hanya "Ada saran catatan baru". Filter rahasia ada di `MizanText.isSecret` (diuji di JVM) dan memeriksa semua teks notifikasi.
+- [x] Uji otomatis di GitHub Actions: `testDebugUnitTest` (parser + semua ukuran widget lewat Robolectric), gambar widget di artifact `Pratinjau-widget`.
+- [ ] BELUM dites di HP asli: ukuran widget di launcher tiap merek, alarm saat HP hemat baterai, notifikasi saran dari aplikasi bank sungguhan.
+
 Status v1.5.1 (versionCode 9):
 - [x] Perbaikan nominal notifikasi: `notifAmounts()` (speech-parse.js) hanya mengambil angka berawalan Rp/IDR; saldo akhir ("saldo Rp..", "sisa saldo"), biaya admin, nomor rekening/referensi tidak pernah jadi nominal; "transfer saldo senilai Rp600.000" tetap dikenali sebagai nominal. Regex `\brp\b` salah untuk "Rp600" (p dan angka sama-sama karakter kata): pakai `rp(?![a-z])`.
 - [x] Saldo dompet vs cash flow: form dompet menanyakan "Saldo awal / Koreksi saldo" (hanya saldo dompet berubah) vs "Catat pemasukan/pengeluaran" (membuat transaksi, mengubah cash flow). Dashboard: kartu utama = "Total saldo" bila ada dompet (chip: Arus kas periode, Nabung bersih), kalau belum ada dompet = "Arus kas <periode>"; tombol ⓘ menjelaskan.

@@ -6,6 +6,19 @@
     <string name="custom_url_scheme">com.dompetku.app</string>
     <string name="widget_label">Catat suara</string>
     <string name="widget_desc">Satu ketukan untuk mulai mencatat transaksi dengan suara</string>
+    <string name="widget_voice_hint">Ketuk, lalu bicara</string>
+    <string name="widget_add">Catat manual</string>
+    <string name="widget_sum_label">Ringkasan</string>
+    <string name="widget_sum_desc">Pemasukan, pengeluaran, dan saran catatan. Bisa dari seukuran ikon sampai kartu besar</string>
+    <string name="widget_sug_label">Saran catatan</string>
+    <string name="widget_sug_desc">Transaksi dari notifikasi bank dan e-wallet yang belum kamu catat</string>
+    <string name="widget_sug_short">saran</string>
+    <string name="widget_sug_none">Tidak ada saran</string>
+    <string name="widget_sug_none_sub">Semua notifikasi sudah dicek</string>
+    <string name="widget_today">Hari ini</string>
+    <string name="widget_in">Masuk</string>
+    <string name="widget_out">Keluar</string>
+    <string name="widget_note">Catat</string>
     <string name="shortcut_voice_short">Catat suara</string>
     <string name="shortcut_voice_long">Catat transaksi dengan suara</string>
 </resources>

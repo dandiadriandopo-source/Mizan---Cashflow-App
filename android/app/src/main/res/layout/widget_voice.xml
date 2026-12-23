@@ -1,25 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
-    android:gravity="center"
     android:orientation="horizontal"
-    android:padding="12dp">
-
+    android:padding="4dp"
+    android:gravity="center">
     <ImageView
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/widget_btn_white"
         android:contentDescription="@null"
-        android:src="@drawable/ic_widget_mic" />
-
+        android:padding="6dp"
+        android:src="@drawable/ic_widget_mic_brand" />
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        style="@style/WText.Title"
         android:text="@string/widget_label"
         android:textColor="#FFFFFF"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:layout_width="wrap_content"
+        android:layout_marginStart="10dp" />
 </LinearLayout>

@@ -64,3 +64,9 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 - Tekan lama layar utama HP > Widget > Mizan > "Catat suara", lalu tempelkan. Atau tekan lama ikon Mizan dan pilih "Catat suara".
 - Satu ketukan membuka Mizan dan langsung mendengarkan. Kalau kunci PIN/sidik jari aktif, masukkan dulu, setelah itu mic otomatis menyala. Android tidak mengizinkan widget merekam sendiri, jadi aplikasinya tetap terbuka sebentar untuk kamu cek dan simpan hasilnya.
 - Saldo dompet vs cash flow: mengisi saldo dompet = saldo awal (tidak dihitung pemasukan). Pilih "Catat pemasukan" kalau uang itu memang penghasilan bulan ini.
+
+## I. Widget baru dan pengingat otomatis
+- **Tiga widget**: Ringkasan (pemasukan, pengeluaran, saran catatan), Saran catatan, dan Catat suara. Tempelkan lewat Setelan > Widget layar utama, atau tekan lama layar utama HP > Widget > Mizan. Tekan lama widget lalu tarik tepinya untuk mengubah ukuran, dari seukuran ikon sampai kartu besar.
+- **Nominal di widget** terlihat tanpa PIN Mizan. Matikan di Setelan > Widget layar utama kalau tidak mau. Kalau kunci PIN aktif, nominal otomatis tersembunyi sampai kamu menyalakannya.
+- **Pengingat otomatis**: jam 21.00 (bisa diubah), hanya kalau seharian belum mencatat.
+- **Saran catat**: muncul setelah ada notifikasi uang masuk/keluar dari aplikasi yang kamu centang di "Catat otomatis dari notifikasi". Ketuk untuk cek dan simpan.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_bg">#1A1D24</color>
+    <color name="w_text">#F2F4F8</color>
+    <color name="w_muted">#A3ABBA</color>
+    <color name="w_soft">#262B36</color>
+    <color name="w_brand">#2563EB</color>
+    <color name="w_link">#8FB2FF</color>
+    <color name="w_in">#5FD39A</color>
+    <color name="w_out">#FF8F96</color>
+</resources>
