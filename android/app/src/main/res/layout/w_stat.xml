@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_card"
+    android:orientation="vertical"
+    android:padding="2dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="10dp"
+    android:gravity="center_vertical">
+    <TextView
+        android:id="@+id/w_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="Total saldo"
+        android:textColor="@color/w_muted"
+        android:textSize="11sp" />
+    <TextView
+        android:id="@+id/w_value"
+        android:layout_width="match_parent"
+        android:layout_height="23dp"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="Rp8.450.000"
+        android:textColor="@color/w_text"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="10sp"
+        android:autoSizeMaxTextSize="18sp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:id="@+id/w_sub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="Arus kas +Rp3,4 jt"
+        android:textColor="@color/w_muted"
+        android:textSize="11sp" />
+</LinearLayout>

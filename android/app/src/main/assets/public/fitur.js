@@ -10,32 +10,32 @@ document.addEventListener('click',e=>{if(e.target.closest('#fabmenu button')||e.
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeFab()});
 
 /* ===== Transaksi berulang ===== */
-const EVERY={month:'Tiap bulan',day:'Tiap hari'};
+const EVERY={day:'Tiap hari',week:'Tiap minggu',month:'Tiap bulan'},PER={day:'hari ini',week:'minggu ini',month:'bulan ini'};
 const recs=()=>db.rec||[];
-const recDone=r=>db.tx.some(t=>t.rid==r.id&&(r.every=='day'?t.date==today:t.date.startsWith(today.slice(0,7))));
-const pendingRec=()=>recs().filter(r=>!recDone(r));
-const recMeta=r=>[EVERY[r.every]+(r.every=='month'&&r.day?`, tgl ${r.day}`:''),r.type=='expense'?catOf(r.cat).name:TYPES()[r.type]].join(' · ');
+const recDone=r=>Jadwal.recHas(r,db.tx,today);
+const pendingRec=()=>recs().filter(r=>!r.auto&&!recDone(r));
+const recMeta=r=>[EVERY[r.every]+(r.every=='month'&&r.day?`, tgl ${r.day}`:'')+(r.every=='week'?`, ${HARI[r.dow??1]}`:''),r.type=='expense'?catOf(r.cat).name:TYPES()[r.type]].join(' · ');
 const isPlus=r=>r.type=='income'||r.type=='withdraw';
 function recRow(r,manage){const done=recDone(r);
  return`<div class="rrow"><div class="rt"><div class="d"><b>${esc(r.name)}</b><span>${esc(recMeta(r))}</span></div><span class="a ${isPlus(r)?'pos':'neg'}">${isPlus(r)?'+':'-'}${rp(r.amt)}</span></div>
- <div class="ra">${done?`<span class="tag">Sudah dicatat ${r.every=='day'?'hari ini':'bulan ini'}</span>`:'<span></span>'}<div class="acts"><button class="add sm" data-act="recnow" data-id="${r.id}">Catat</button>${manage?`<button class="soft sm" data-act="recedit" data-id="${r.id}" aria-label="Ubah ${esc(r.name)}">✎</button><button class="soft sm" data-act="recdel" data-id="${r.id}" aria-label="Hapus ${esc(r.name)}">✕</button>`:''}</div></div></div>`}
+ <div class="ra">${r.auto?`<span class="tag">Otomatis · ${Period.short(Jadwal.recNext(r,r.last))}</span>`:done?`<span class="tag">Sudah dicatat ${PER[r.every]}</span>`:'<span></span>'}<div class="acts"><button class="add sm" data-act="recnow" data-id="${r.id}">Catat</button>${manage?`<button class="soft sm" data-act="recedit" data-id="${r.id}" aria-label="Ubah ${esc(r.name)}">✎</button><button class="soft sm" data-act="recdel" data-id="${r.id}" aria-label="Hapus ${esc(r.name)}">✕</button>`:''}</div></div></div>`}
 function recView(){const l=recs();
- return`<div class="stack">${card('Transaksi berulang',`<p class="muted" style="margin:0 0 12px">Simpan catatan yang nominalnya hampir sama tiap bulan atau tiap hari, misalnya wifi atau uang transport. Sekali tekan <b>Catat</b>, langsung masuk ke transaksi hari ini. Kalau harganya berubah, ubah di sini, catatan lama tidak ikut berubah.</p>`+(l.length?l.map(r=>recRow(r,true)).join(''):'<div class="empty">Belum ada transaksi berulang.</div>'),'<button class="add sm" data-act="recnew">+ Tambah</button>')}</div>`}
+ return`<div class="stack">${card('Transaksi berulang',`<p class="muted" style="margin:0 0 12px">Simpan catatan yang nominalnya hampir sama, misalnya wifi atau uang transport. Tekan <b>Catat</b> untuk memasukkannya hari ini, atau nyalakan <b>Catat otomatis</b> lewat ✎ supaya masuk sendiri sesuai jadwal. Kalau harganya berubah, ubah di sini, catatan lama tidak ikut berubah.</p>`+(l.length?l.map(r=>recRow(r,true)).join(''):'<div class="empty">Belum ada transaksi berulang.</div>'),'<button class="add sm" data-act="recnew">+ Tambah</button>')}</div>`}
 function pendingCard(){if(month!=today.slice(0,7))return'';const p=pendingRec();if(!p.length)return'';
  return card('Belum dicatat',p.map(r=>recRow(r,false)).join(''),'<button class="soft sm" data-view="rec">Kelola</button>','wide')}
 function recNow(id){const r=recs().find(x=>x.id==id);if(!r)return;
- if(recDone(r)&&!confirm(`"${r.name}" sudah dicatat ${r.every=='day'?'hari ini':'bulan ini'}. Catat lagi?`))return;
- const t={id:uid(),type:r.type,amt:r.amt,date:today,note:r.name.slice(0,100),rid:r.id};if(r.type=='expense')t.cat=r.cat;if(r.w&&wal(r.w))t.w=r.w;
+ if(recDone(r)&&!confirm(`"${r.name}" sudah dicatat ${PER[r.every]}. Catat lagi?`))return;
+ const t={id:uid(),type:r.type,amt:r.amt,date:today,note:r.name.slice(0,100),rid:r.id};if(r.type=='expense')t.cat=r.cat;if(r.w&&wal(r.w))t.w=r.w;if(r.tags?.length)t.tags=[...r.tags];
  db.tx.push(t);persist();const q=$('#quick');if(q.open)q.close();month=today.slice(0,7);render();
- const w=budgetWarn(t);toast(`Tercatat: ${r.name} ${rp(r.amt)}${w?' · '+w.text:''}`,()=>{db.tx=db.tx.filter(x=>x.id!=t.id);persist();render()},w?(w.level==2?'bad':'warn'):'ok')}
+ const w=spendWarn(t);toast(`Tercatat: ${r.name} ${rp(r.amt)}${w?' · '+w.text:''}`,()=>{db.tx=db.tx.filter(x=>x.id!=t.id);persist();render()},w?(w.level==2?'bad':'warn'):'ok')}
 function openQuick(){const l=[...recs()].sort((a,b)=>recDone(a)-recDone(b));
  $('#quick').innerHTML=`<div class="h"><h2>Catat cepat</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>`+(l.length?l.map(r=>recRow(r,false)).join('')+`<div class="acts" style="margin-top:12px"><button class="soft" data-view="rec" style="flex:1">Kelola transaksi berulang</button></div>`:'<div class="empty">Belum ada transaksi berulang.<br><button class="primary" data-view="rec">Buat sekarang</button></div>');
  $('#quick').showModal()}
 let rtype='expense',revery='month',redit=null;
 function drawRec(){$('#rtypes').innerHTML=Object.entries(FORMTYPES()).map(([k,v])=>`<button type="button" data-act="rtype" data-v="${k}" class="${rtype==k?'on':''}">${v}</button>`).join('');
  $('#revery').innerHTML=Object.entries(EVERY).map(([k,v])=>`<button type="button" data-act="revery" data-v="${k}" class="${revery==k?'on':''}">${v}</button>`).join('');
- $('#rcatwrap').hidden=rtype!='expense';$('#rdaywrap').hidden=revery!='month'}
-function openRec(r){fillWal('#rwal','#rwalwrap',r?.w);redit=r?.id||null;rtype=r?.type||'expense';revery=r?.every||'month';$('#rtitle').textContent=r?'Ubah transaksi berulang':'Transaksi berulang baru';
+ $('#rcatwrap').hidden=rtype!='expense';$('#rdaywrap').hidden=revery!='month';$('#rdowwrap').hidden=revery!='week'}
+function openRec(r){fillWal('#rwal','#rwalwrap',r&&walOf(r));$('#rdow').innerHTML=[1,2,3,4,5,6,0].map(i=>`<option value="${i}">${HARI[i]}</option>`).join('');$('#rdow').value=String(r?.dow??new Date().getDay());$('#rauto').checked=!!r?.auto;setTags('rtags',r?.tags);redit=r?.id||null;rtype=r?.type||'expense';revery=r?.every||'month';$('#rtitle').textContent=r?'Ubah transaksi berulang':'Transaksi berulang baru';
  $('#rname').value=r?.name||'';$('#ramt').value=r?r.amt.toLocaleString('id-ID'):'';$('#rday').value=r?.day||'';
  $('#rcat').innerHTML=db.cats.map(c=>`<option value="${c.id}" ${r?.cat==c.id?'selected':''}>${esc(c.name)}</option>`).join('');
  $('#rerr').textContent='';drawRec();$('#recdlg').showModal()}
@@ -49,11 +49,15 @@ FORMS.recform=()=>{const name=$('#rname').value.trim(),amt=+$('#ramt').value.rep
  if(!name)return $('#rerr').textContent='Beri nama dulu, misal: Wifi bulanan.';
  if(!amt)return $('#rerr').textContent='Nominal harus lebih dari 0.';
  if(rtype=='expense'&&!$('#rcat').value)return $('#rerr').textContent='Pilih kategori dulu.';
+ const auto=$('#rauto').checked,old=recs().find(x=>x.id==redit),tags=getTags('rtags');
+ if(auto&&revery=='month'&&!(day>=1&&day<=31))return $('#rerr').textContent='Isi tanggal 1 sampai 31 supaya bisa dicatat otomatis.';
  const r={id:redit||uid(),name:name.slice(0,60),type:rtype,amt,every:revery};
- if(rtype=='expense')r.cat=$('#rcat').value;if(revery=='month'&&day>=1&&day<=31)r.day=day;
+ if(rtype=='expense')r.cat=$('#rcat').value;if(revery=='month'&&day>=1&&day<=31)r.day=day;if(revery=='week')r.dow=+$('#rdow').value;if(tags.length)r.tags=tags;
+ // jadwal sama: lanjutkan dari yang terakhir diproses; baru atau berubah: mulai hari ini, tidak mengisi mundur
+ if(auto){r.auto=true;r.last=old?.auto&&old.every==r.every&&old.day==r.day&&old.dow==r.dow?old.last:Jadwal.addDays(today,-1)}
  if(wallets().length)r.w=$('#rwal').value;
  const l=(db.rec=recs()),i=l.findIndex(x=>x.id==r.id);i>=0?l[i]=r:l.push(r);
- persist();$('#recdlg').close();render()};
+ persist();const made=autoRun();$('#recdlg').close();render();if(made.length)toast(`Tercatat otomatis: ${r.name} ${rp(r.amt)}`,null,'ok')};
 
 /* ===== Target tabungan per bulan ===== */
 const goalList=()=>[...(db.goals||[])].sort((a,b)=>a.from.localeCompare(b.from));
@@ -147,7 +151,7 @@ document.addEventListener('change',e=>{if(e.target.id=='nsound')ACTS.nplay()});
 /* ===== Setelan ===== */
 const menuRow=(ic,label,attr)=>`<button class="mrow" ${attr}><i class="ic">${svg(ICON[ic])}</i><span>${label}</span><i class="chev">${svg(ICON.chev)}</i></button>`;
 function prefView(){const t=themePref(),r=db.rem||[],n=notif(),fs=getFs();return`<div class="stack">
- ${card('Kelola',menuRow('tag','Kategori dan kata kunci','data-view="set"')+menuRow('wallet','Dompet & saldo','data-view="wal"')+menuRow('inbox',`Usulan dari notifikasi${Inbox.count()?' ('+Inbox.count()+')':''}`,'data-view="inbox"')+menuRow('budget','Anggaran per kategori','data-view="bud"')+menuRow('rec','Transaksi berulang','data-view="rec"')+menuRow('info','Tentang aplikasi','data-view="about"'))}
+ ${card('Kelola',menuRow('tag','Kategori dan kata kunci','data-view="set"')+menuRow('wallet','Dompet & saldo','data-view="wal"')+menuRow('inbox',`Usulan dari notifikasi${Inbox.count()?' ('+Inbox.count()+')':''}`,'data-view="inbox"')+menuRow('budget','Anggaran per kategori','data-view="bud"')+menuRow('bill','Tagihan & cicilan','data-view="bill"')+menuRow('rec','Transaksi berulang','data-view="rec"')+menuRow('bell',`Peringatan pengeluaran${Alerts.count()?' ('+Alerts.count()+')':''}`,'data-view="alert"')+menuRow('info','Tentang aplikasi','data-view="about"'))}
  ${card('Tampilan',`<div class="seg theme">${[['system','Ikut HP'],['light','Terang'],['dark','Gelap']].map(([k,v])=>`<button data-act="theme" data-v="${k}" class="${t==k?'on':''}">${v}</button>`).join('')}</div>`)}
  ${card('Ukuran tulisan',`<div class="fsrow"><span class="muted">A</span><input type="range" id="fs" min="80" max="160" step="5" value="${Math.round(fs*100)}" aria-label="Ukuran tulisan"><span style="font-size:1.4em" class="muted">A</span></div>
   <div class="seg" style="margin-top:10px">${[[.9,'Kecil'],[1,'Normal'],[1.15,'Besar'],[1.3,'Sangat besar']].map(([v,l])=>`<button data-act="fs" data-v="${v}" class="${Math.abs(fs-v)<.01?'on':''}">${l}</button>`).join('')}</div>
@@ -158,9 +162,11 @@ function prefView(){const t=themePref(),r=db.rem||[],n=notif(),fs=getFs();return
  ${card('Input suara',`<p class="muted" style="margin:0 0 10px">Tahan tombol logo di tengah, bicara, lalu lepas. Contoh: “beli kopi lima belas ribu”, “terima gaji tujuh juta”. Hasilnya selalu ditampilkan dulu untuk kamu cek sebelum disimpan.</p>
   <label class="chk"><input type="checkbox" ${Voice.offlinePref()?'checked':''} data-act="voiceoffline" aria-label="Utamakan pengenalan suara offline"><span>Utamakan pengenalan suara offline<small>Kalau paket bahasa Indonesia offline terpasang di HP, suara diproses di perangkat. Kalau tidak, Android bisa memakai layanan Google lewat internet.</small></span></label>
   <p class="muted" style="margin:10px 0 0">Status: <b id="vstatus">memeriksa…</b></p>`)}
- ${card('Pengingat catat keuangan',`<form class="inline" id="remform"><input type="time" id="remtime" value="20:00" aria-label="Jam pengingat" required><button class="add">Tambah</button></form>${r.map(x=>`<div class="row"><div class="d"><b>${x}</b><span>Setiap hari</span></div><button data-act="remdel" data-v="${x}" aria-label="Hapus pengingat ${x}">✕</button></div>`).join('')||'<p class="muted">Belum ada pengingat.</p>'}${native()?'':'<p class="muted">Notifikasi hanya muncul di aplikasi Android.</p>'}`)}
+ ${paydayCard()}
+ ${Auto.settingsHtml()}
+ ${card('Pengingat jam tetap',`<p class="muted" style="margin:0 0 10px">Selalu muncul di jam ini, sudah mencatat atau belum.</p><form class="inline" id="remform"><input type="time" id="remtime" value="20:00" aria-label="Jam pengingat" required><button class="add">Tambah</button></form>${r.map(x=>`<div class="row"><div class="d"><b>${x}</b><span>Setiap hari</span></div><button data-act="remdel" data-v="${x}" aria-label="Hapus pengingat ${x}">✕</button></div>`).join('')||'<p class="muted">Belum ada pengingat.</p>'}${native()?'':'<p class="muted">Notifikasi hanya muncul di aplikasi Android.</p>'}`)}
  ${card('Isi dan suara notifikasi',`<form id="notifform"><label>Judul<input id="ntitle" maxlength="60" value="${esc(n.title)}"></label><label>Kalimat pesan<input id="nbody" maxlength="140" value="${esc(n.body)}"></label>
-  <label>Suara<div class="inline"><select id="nsound">${SOUNDS.map(([k,v])=>`<option value="${k}" ${n.sound==k?'selected':''}>${v}</option>`).join('')}</select><button type="button" class="soft" data-act="nplay" aria-label="Dengarkan suara" style="padding:0 14px">${svg(ICON.play)}</button></div></label>
+  <label>Suara<div class="inline"><select id="nsound">${SOUNDS.map(([k,v])=>`<option value="${k}" ${n.sound==k?'selected':''}>${v}</option>`).join('')}</select><button type="button" class="soft icbtn" data-act="nplay" aria-label="Putar contoh suara">${svg(ICON.play)}Putar</button></div></label>
   <div class="nprev" id="nprev">${nprev()}</div><div class="acts" style="margin-top:12px"><button class="primary" style="flex:1;margin:0">Simpan</button>${native()?'<button type="button" class="soft" data-act="ntest" style="height:44px">Tes notifikasi</button>':''}</div></form>`)}
  ${card('Backup manual',`<p class="muted">Data tersimpan di perangkat ini saja. Backup rutin supaya aman kalau ganti HP atau data browser terhapus.</p><div class="acts"><button class="soft" id="export">Unduh backup</button><button class="soft" id="import">Pulihkan backup</button><input type="file" id="file" accept=".json,application/json" hidden></div><div class="h" style="margin:22px 0 4px"><h2>Coba aplikasinya</h2></div><p class="muted">Isi data contoh di bulan ini, atau hapus semua untuk mulai dari nol.</p><div class="acts"><button class="soft" id="demo">Isi data contoh</button><button class="soft neg" id="wipe">Hapus semua data</button></div>`)}</div>`}
 
@@ -171,22 +177,26 @@ window.__mizanBack=()=>{
  const ds=[...document.querySelectorAll('dialog[open]')];
  if(ds.length){const d=ds[ds.length-1];if(d.id=='busy')$('#cancel').click();else d.close();return true}
  if($('#fabmenu').classList.contains('on')){closeFab();return true}
- if(['set','rec','about','bud','wal'].includes(view)){view='pref';render();return true}
+ if(['set','rec','bill','alert','about','bud','wal'].includes(view)){view='pref';render();return true}
  if(view=='inbox'){view='home';render();return true}
  if(view!='home'){view='home';render();return true}
  return false};
 new MutationObserver(()=>{const e=$('#vstatus');if(e&&e.textContent=='memeriksa…')Voice.status().then(t=>{const x=$('#vstatus');if(x)x.textContent=t})}).observe($('#view'),{childList:true});
 
-/* ===== Widget / pintasan ikon "Catat suara": buka app langsung dalam keadaan mendengarkan ===== */
+/* ===== Dibuka dari widget, notifikasi, atau pintasan ikon: langsung ke tujuannya, setelah kunci PIN terbuka ===== */
 const Launch=(()=>{
- let waiting=false;
- const go=()=>setTimeout(()=>{if(!Voice.active())ACTS.voice()},400);
+ let waiting='';
+ const go=a=>setTimeout(()=>{
+  if(a=='voice'){if(!Voice.active())ACTS.voice()}
+  else if(a.startsWith('inbox'))Inbox.open(a.slice(6));
+  else Auto.go(a);
+ },400);
  async function check(){
   if(!native())return;
   try{const r=await window.Capacitor.nativePromise('MizanSpeech','launchAction');
-   if(r?.action=='voice'){if(AppLock.isLocked())waiting=true;else go()}}catch{}
+   if(r?.action){if(AppLock.isLocked())waiting=r.action;else go(r.action)}}catch{}
  }
- window.addEventListener('mizan-unlocked',()=>{if(waiting){waiting=false;go()}});
+ window.addEventListener('mizan-unlocked',()=>{if(waiting){const a=waiting;waiting='';go(a)}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  return{check};
 })();
@@ -196,6 +206,6 @@ for(const[k,v]of[['cam','cam'],['gal','gal'],['pen','pen'],['rec','rec'],['mic',
 applyTheme();
 // Urutan buka: splash (1,4 dtk) -> layar kunci muncul tepat saat splash memudar -> isi. Isi tidak pernah terlihat di antaranya.
 load().then(ok=>{
- if(ok){AppLock.applySecure();render();if(db.rem?.length)syncReminders();setTimeout(()=>Backup.maybe(),4000)}
+ if(ok){AppLock.applySecure();autoRun();render();Auto.start();planSoon();if(db.rem?.length)syncReminders();setTimeout(()=>Backup.maybe(),4000)}
  setTimeout(()=>{if(ok){AppLock.init();Launch.check()}$('#splash')?.classList.add('gone')},ok?1400:0)});
 if('serviceWorker' in navigator&&!window.Capacitor?.isNativePlatform?.()&&location.protocol!='file:')navigator.serviceWorker.register('sw.js');

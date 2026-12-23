@@ -2,6 +2,7 @@
 // - hanya aplikasi yang kamu centang yang dibaca (native menyaring berdasar nama paket)
 // - native hanya menyimpan notifikasi yang memuat nominal "Rp/IDR" dan bukan OTP/kode rahasia; sisanya dibuang saat itu juga
 // - teks tidak dikirim ke mana pun; diproses di HP, disimpan di penyimpanan privat app, usulan kedaluwarsa 7 hari
+// - usulan terbaru juga tampil di widget dan notifikasi saran (lihat widget.js); di layar kunci tanpa nominal
 // - tidak ada yang tercatat otomatis: setiap usulan harus kamu cek dan simpan sendiri
 const APPS=[['com.gojek.gopay','GoPay'],['ovo.id','OVO'],['id.dana','DANA'],['com.shopee.id','ShopeePay'],['com.telkom.mwallet','LinkAja'],['com.jago.digitalBanking','Jago'],['com.bca','BCA'],['com.bca.mybca.omni.android','myBCA'],['id.co.bri.brimo','BRI'],['id.bmri.livin','Mandiri'],['src.com.bni','BNI'],['com.bsm.activity2','BSI'],['com.bcadigital.blu','blu'],['id.co.cimbniaga.mobile.android','CIMB'],['net.myinfosys.PermataMobileX','Permata']];
 const INC_STRONG=/\b(menerima|diterima|terima|dana masuk|uang masuk|saldo masuk|transfer masuk|kredit|cashback|refund|pengembalian dana|gaji|kamu dapat|anda mendapat)\b/i;
@@ -19,7 +20,7 @@ function parseNotif(n){
   .replace(/(?:sisa\s+)?saldo(?!\s+(?:senilai|sebesar|sejumlah|nominal))(?:\s+[\w'’]+){0,3}\s*[:\-=]?\s*(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*/gi,' ')
   .replace(/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*/gi,' ')
   .replace(/\b(?:ref(?:erensi)?|no\.?\s*ref|nomor|no|id|trx|rek(?:ening)?|kartu|va)\b\.?\s*(?:number|no\.?|num|id)?\s*[:#]?\s*[A-Za-z0-9\-_.*]{3,}/gi,' ')
-  .replace(/\b\S*\d{5,}\S*\b/g,' ').replace(/\s+/g,' ').trim();
+  .replace(/\b\S*\d{5,}\S*\b/g,' ').replace(/\bterima\s?kasih\b/gi,' ').replace(/\s+/g,' ').trim();
  const r=parseSpeech(clean,db.cats,date,findCategory,[]);
  r.amt=A.amt;r.amts=A.amts;r.date=date;r.dateExplicit=false;
  r.flags={...r.flags};['amtNone','amtBare','amtMany','typeNone','typeTie','typeFromCat'].forEach(k=>delete r.flags[k]);
@@ -50,12 +51,13 @@ const Inbox=(()=>{
  const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
  const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
  const items=()=>jget(IK,[]).filter(x=>Date.now()-x.at<7*864e5);
+ const saveItems=l=>{jset(IK,l);Auto.sync()};
  const cfg=()=>({on:false,pkgs:[],custom:[],...jget(CK,{})});
  const setCfg=o=>jset(CK,{...cfg(),...o});
  const N=(m,o)=>window.Capacitor.nativePromise('MizanNotif',m,o||{});
  let st={listener:false,known:false},pending=null;
  const allPkgs=()=>{const c=cfg();return[...new Set([...c.pkgs,...c.custom])]};
- async function sync(){if(!native())return;const c=cfg();try{await N('configure',{on:c.on,packages:c.on?allPkgs():[]})}catch{}}
+ async function sync(){if(!native())return;Auto.sync();const c=cfg();try{await N('configure',{on:c.on,packages:c.on?allPkgs():[]})}catch{}}
  async function refreshStatus(){if(!native())return;try{const r=await N('status');st={listener:!!r.listener,known:true}}catch{st={listener:false,known:true}}if(view=='pref'&&!document.querySelector('dialog[open]'))render()}
  const dupe=r=>r.amt&&db.tx.some(t=>t.type==r.type&&t.amt==r.amt&&t.date==r.date);
  function ingest(raw){
@@ -64,14 +66,27 @@ const Inbox=(()=>{
    if(list.some(x=>x.pkg==n.pkg&&x.sig==`${n.title}|${n.text}`&&Math.abs(x.at-n.at)<10*60e3))continue;
    const{r,src}=parseNotif(n);
    if(!r.amts.length&&!r.flags.amtMany)continue;
-   list.push({id:uid(),at:n.at||Date.now(),pkg:n.pkg,src,sig:`${n.title}|${n.text}`,r});added++;
+   list.push({id:uid(),...(/^\w{1,64}$/.test(n.nid||'')?{nid:n.nid}:{}),at:n.at||Date.now(),pkg:n.pkg,src,sig:`${n.title}|${n.text}`,r});added++;
   }
-  jset(IK,list.sort((a,b)=>b.at-a.at).slice(0,40));return added;
+  saveItems(list.sort((a,b)=>b.at-a.at).slice(0,40));return added;
  }
  async function pull(){
   if(!native()||!cfg().on)return;
   try{const r=await N('drain');const n=ingest(r?.items||[]);if(n&&!document.querySelector('dialog[open]')&&['home','inbox'].includes(view))render()}catch{}
  }
+ // dari widget / notifikasi saran: buka usulan itu, atau daftar usulan kalau sudah tidak ada
+ async function open(id){
+  await pull();
+  const x=id&&items().find(i=>i.id==id||i.nid==id);
+  if(x&&!document.querySelector('dialog[open]'))return ACTS.inbacc({dataset:{id:x.id}});
+  view='inbox';render();scrollTo(0,0);if(id&&!x)toast('Usulan itu sudah dicatat, diabaikan, atau kedaluwarsa');
+ }
+ function forWidget(max,show){
+  const c=cfg();if(!c.on)return{listening:false};
+  return{listening:true,names:{...Object.fromEntries(APPS),...(c.labels||{})},
+   inbox:items().slice(0,max).map(x=>({id:x.id,src:x.src,type:x.r.type,at:x.at,...(show&&x.r.amt?{amt:x.r.amt}:{})}))};
+ }
+ const wipe=()=>{saveItems([]);if(native())N('drain').catch(()=>{})};
  const label=x=>x.r.type=='income'?'Uang masuk':x.r.type=='expense'?'Pengeluaran':x.r.flags.topup?'Top up':'Transaksi';
  function row(x,full){
   const r=x.r,sign=r.type=='income'?'+':r.type=='expense'?'-':'',amt=r.amt?`${sign}${rp(r.amt)}`:(r.amts.length>1?'Pilih nominal':'?');
@@ -82,20 +97,21 @@ const Inbox=(()=>{
   const l=items();
   return`<div class="stack">${card('Usulan dari notifikasi',(l.length?l.map(x=>row(x,true)).join(''):'<div class="empty">Tidak ada usulan. Saat notifikasi bank atau e-wallet yang kamu pilih masuk, usulannya muncul di sini.</div>'),l.length?'<button class="soft sm" data-act="inballskip">Abaikan semua</button>':'')}</div>`;
  }
- ACTS.inbacc=b=>{const x=items().find(i=>i.id==b.dataset.id);if(!x)return;pending=x.id;
-  openParsed(x.r,{title:'Usulan dari notifikasi',heardLabel:x.src,extra:x.r.flags.topup?'Top up adalah pindahan saldo antar dompet: lebih tepat dicatat lewat “Pindahkan saldo” di menu Dompet.':''})};
- ACTS.inbskip=b=>{jset(IK,items().filter(i=>i.id!=b.dataset.id));render()};
- ACTS.inballskip=()=>{if(confirm('Abaikan semua usulan?')){jset(IK,[]);render()}};
- const saved=()=>{if(pending){jset(IK,items().filter(i=>i.id!=pending));pending=null}};
+ ACTS.inbacc=b=>{const x=items().find(i=>i.id==b.dataset.id);if(!x)return;
+  openParsed(x.r,{title:'Usulan dari notifikasi',heardLabel:x.src,extra:x.r.flags.topup?'Top up adalah pindahan saldo antar dompet: lebih tepat dicatat lewat “Pindahkan saldo” di menu Dompet.':''});pending=x.id};
+ $('#dlg').addEventListener('close',()=>{pending=null}); // batal = usulan tetap ada, dan tidak ikut terhapus oleh catatan lain
+ ACTS.inbskip=b=>{saveItems(items().filter(i=>i.id!=b.dataset.id));render()};
+ ACTS.inballskip=()=>{if(confirm('Abaikan semua usulan?')){saveItems([]);render()}};
+ const saved=()=>{if(pending){saveItems(items().filter(i=>i.id!=pending));pending=null}};
  /* ---- pengaturan ---- */
  ACTS.nenable=()=>{
-  if(!confirm('Mizan akan MEMBACA notifikasi dari aplikasi bank/e-wallet yang kamu pilih, hanya yang memuat nominal Rupiah (OTP dan kode rahasia diabaikan).\n\n• Diproses di HP, tidak dikirim ke mana pun\n• Tidak ada yang tercatat otomatis, kamu cek dulu setiap usulan\n• Bisa dimatikan kapan saja\n\nLanjut ke layar izin Android?'))return;
+  if(!confirm('Mizan akan MEMBACA notifikasi dari aplikasi bank/e-wallet yang kamu pilih, hanya yang memuat nominal Rupiah (OTP dan kode rahasia diabaikan).\n\n• Diproses di HP, tidak dikirim ke mana pun\n• Usulannya tampil di Mizan, di widget, dan sebagai notifikasi saran (di layar kunci tanpa nominal)\n• Tidak ada yang tercatat otomatis, kamu cek dulu setiap usulan\n• Bisa dimatikan kapan saja\n\nLanjut ke layar izin Android?'))return;
   setCfg({on:true});sync();render();AppLock.holdOff(180);N('openSettings').catch(()=>alert('Buka Pengaturan > Notifikasi > Akses notifikasi, lalu aktifkan Mizan.'));
  };
  ACTS.ngrant=()=>{AppLock.holdOff(180);N('openSettings').catch(()=>{})};
- ACTS.ndisable=async()=>{if(!confirm('Matikan pembacaan notifikasi dan hapus semua usulan yang tersimpan?'))return;setCfg({on:false});jset(IK,[]);try{await N('configure',{on:false,packages:[]});await N('drain')}catch{}render();toast('Pembacaan notifikasi dimatikan')};
+ ACTS.ndisable=async()=>{if(!confirm('Matikan pembacaan notifikasi dan hapus semua usulan yang tersimpan?'))return;setCfg({on:false});saveItems([]);try{await N('configure',{on:false,packages:[]});await N('drain')}catch{}render();toast('Pembacaan notifikasi dimatikan')};
  ACTS.napp=t=>{const c=cfg(),p=t.dataset.v,s=new Set(c.pkgs);t.checked?s.add(p):s.delete(p);setCfg({pkgs:[...s]});sync()};
- ACTS.ncustomadd=()=>{const v=($('#ncustom').value||'').trim(),nm=($('#ncustomname').value||'').trim().slice(0,24);if(!/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v))return alert('Nama paket tidak valid. Contoh: com.contoh.aplikasi');const c=cfg();setCfg({custom:[...new Set([...c.custom,v])],labels:{...(c.labels||{}),...(nm?{[v]:nm}:{})}});sync();render()};
+ FORMS.ncustomform=()=>{const v=($('#ncustom').value||'').trim(),nm=($('#ncustomname').value||'').trim().slice(0,24);if(!/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v))return alert('Nama paket tidak valid. Contoh: com.contoh.aplikasi');const c=cfg();setCfg({custom:[...new Set([...c.custom,v])],labels:{...(c.labels||{}),...(nm?{[v]:nm}:{})}});sync();render()};
  ACTS.ncustomdel=b=>{setCfg({custom:cfg().custom.filter(x=>x!=b.dataset.v)});sync();render()};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshStatus();pull()}});
  setInterval(()=>{if(!document.hidden)pull()},20000);
@@ -108,10 +124,10 @@ const Inbox=(()=>{
    <p class="muted" style="margin:0 0 6px">Centang aplikasi yang boleh dibaca:</p>
    ${APPS.map(([p,n])=>`<label class="chk" style="margin:6px 0"><input type="checkbox" ${c.pkgs.includes(p)?'checked':''} data-act="napp" data-v="${p}" aria-label="${n}"><span>${n}<small>${p}</small></span></label>`).join('')}
    ${c.custom.map(p=>`<div class="row"><div class="d"><b>${esc((c.labels||{})[p]||p)}</b><span>${esc(p)}</span></div><button data-act="ncustomdel" data-v="${esc(p)}" aria-label="Hapus">✕</button></div>`).join('')}
-   <div class="inline" style="margin-top:8px"><input id="ncustomname" placeholder="Nama (misal SeaBank)" maxlength="24" autocomplete="off" style="flex:.7"><input id="ncustom" placeholder="Nama paket" autocomplete="off"></div><button class="soft" data-act="ncustomadd" style="margin-top:6px">Tambah aplikasi</button>
+   <form id="ncustomform"><label>Nama aplikasi (opsional)<input id="ncustomname" placeholder="Misal: SeaBank" maxlength="24" autocomplete="off"></label><label>Nama paket<input id="ncustom" placeholder="Misal: com.contoh.aplikasi" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button class="soft" style="margin-top:10px">Tambah aplikasi</button></form>
    <p class="muted" style="margin:10px 0 0">Kalau notifikasi sebuah aplikasi tidak muncul, nama paketnya mungkin berbeda dari daftar ini: tambahkan lewat kolom di atas. Usulan kedaluwarsa setelah 7 hari dan teks singkatnya disimpan di HP sampai kamu catat atau abaikan.</p>
    <div class="acts" style="margin-top:10px"><button class="soft neg" data-act="ndisable">Matikan & hapus usulan</button></div>`);
  }
  setTimeout(()=>{sync();refreshStatus();pull()},1500);
- return{card:card_,view:view_,settingsHtml,saved,count:()=>items().length};
+ return{card:card_,view:view_,settingsHtml,saved,open,forWidget,wipe,on:()=>cfg().on,count:()=>items().length};
 })();

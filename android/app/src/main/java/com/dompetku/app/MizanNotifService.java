@@ -5,10 +5,15 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import android.text.TextUtils;
 
+import org.json.JSONObject;
+
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * Pendengar notifikasi (opt-in, perlu izin "Akses notifikasi" dari user di Pengaturan Android).
@@ -16,8 +21,9 @@ import java.util.regex.Pattern;
  * isi tidak pernah dicatat ke log dan tidak dikirim ke mana pun.
  */
 public class MizanNotifService extends NotificationListenerService {
-    private static final Pattern MONEY = Pattern.compile("(?i)(rp\\.?|idr)\\s?\\d");
-    private static final Pattern SECRET = Pattern.compile("(?i)(\\botp\\b|kode (verifikasi|rahasia|keamanan|otp)|jangan (berikan|bagikan|beri tahu)|\\bpin\\b|password|kata sandi)");
+    private static final long REPEAT_MS = 10 * 60 * 1000;
+    /** Saran yang baru dikirim, supaya notifikasi bank yang diperbarui berkali-kali tidak memunculkan saran berulang. */
+    private final Map<String, Long> recent = new HashMap<>();
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
@@ -33,16 +39,28 @@ public class MizanNotifService extends NotificationListenerService {
             Bundle e = n.extras;
             if (e == null) return;
             CharSequence t = e.getCharSequence(Notification.EXTRA_TITLE);
-            CharSequence x = e.getCharSequence(Notification.EXTRA_BIG_TEXT);
-            if (x == null) x = e.getCharSequence(Notification.EXTRA_TEXT);
+            CharSequence big = e.getCharSequence(Notification.EXTRA_BIG_TEXT);
+            CharSequence small = e.getCharSequence(Notification.EXTRA_TEXT);
+            CharSequence x = big == null ? small : big;
             String title = t == null ? "" : t.toString();
             String text = x == null ? "" : x.toString();
-            String all = title + " " + text;
-            if (!MONEY.matcher(all).find() || SECRET.matcher(all).find()) return;
+            // Rahasia dicari di SEMUA teks notifikasi, termasuk bagian yang tidak disimpan.
+            String everything = TextUtils.join(" ", MizanText.nonEmpty(t, e.getCharSequence(Notification.EXTRA_TITLE_BIG), big, small,
+                e.getCharSequence(Notification.EXTRA_SUB_TEXT), e.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)));
+            if (!MizanText.hasMoney(title + " " + text) || MizanText.isSecret(everything)) return;
             if (title.length() > 200) title = title.substring(0, 200);
             if (text.length() > 600) text = text.substring(0, 600);
-            MizanNotifStore.append(getApplicationContext(), pkg, title, text, sbn.getPostTime());
+            JSONObject item = MizanNotifStore.append(getApplicationContext(), pkg, title, text, sbn.getPostTime());
+            if (item == null) return;
+            MizanWidgets.refresh(getApplicationContext());
+            if (!isRepeat(pkg + "|" + title + "|" + text)) MizanAlerts.suggest(getApplicationContext(), item);
         } catch (Exception ignored) {
         }
+    }
+
+    private synchronized boolean isRepeat(String key) {
+        long now = System.currentTimeMillis();
+        for (Iterator<Long> it = recent.values().iterator(); it.hasNext(); ) if (now - it.next() > REPEAT_MS) it.remove();
+        return recent.put(key, now) != null;
     }
 }

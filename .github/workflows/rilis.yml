@@ -1,0 +1,47 @@
+# Mengganti APK di release yang sudah ada tanpa mengubah link unduhannya.
+# Hanya jalan kalau dijalankan manual: Actions > Perbarui release > Run workflow.
+name: Perbarui release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Nomor run "Build APK" di main yang APK-nya mau dirilis
+        required: true
+      tag:
+        description: Tag release yang diperbarui
+        required: true
+        default: Mizan-v1.5
+permissions:
+  contents: write
+  actions: read
+concurrency: rilis
+jobs:
+  rilis:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Ambil APK baru dan APK yang sedang dirilis
+        run: |
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq '[.head_branch,.conclusion,.path]|join(" ")')" = "main success .github/workflows/build-apk.yml"
+          gh run download "$RUN_ID" -n Mizan-APK -D baru
+          gh release download "$TAG" -p app-debug.apk -D lama
+      - name: Pastikan kuncinya sama dan versinya naik
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          kunci() { "$BT/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256'; }
+          kode() { "$BT/aapt2" dump badging "$1" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p"; }
+          nama() { "$BT/aapt2" dump badging "$1" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p"; }
+          KB=$(kunci baru/app-debug.apk); KL=$(kunci lama/app-debug.apk)
+          test -n "$KB"; test "$KB" = "$KL"
+          test "$(kode baru/app-debug.apk)" -gt "$(kode lama/app-debug.apk)"
+          echo "LAMA=mizan-$(nama lama/app-debug.apk)-lama.apk" >> "$GITHUB_ENV"
+      - name: Simpan APK lama, lalu ganti
+        run: |
+          cp lama/app-debug.apk "$LAMA"
+          gh release upload "$TAG" "$LAMA" --clobber
+          gh release upload "$TAG" baru/app-debug.apk --clobber || { gh release upload "$TAG" lama/app-debug.apk --clobber; exit 1; }

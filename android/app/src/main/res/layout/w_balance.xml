@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_card"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:gravity="center_vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <ImageView
+            android:id="@+id/w_logo"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_stat_icon_config_sample"
+            android:tint="@color/w_link"
+            android:layout_marginEnd="6dp" />
+        <TextView
+            android:id="@+id/w_label"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Total saldo"
+            android:textColor="@color/w_muted"
+            android:textSize="12sp"
+            android:layout_weight="1" />
+        <ImageView
+            android:id="@+id/w_eye"
+            android:layout_width="40dp"
+            android:layout_height="28dp"
+            android:contentDescription="@string/widget_toggle"
+            android:padding="5dp"
+            android:src="@drawable/ic_w_eye" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/w_value"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="Rp8.450.000"
+        android:textColor="@color/w_text"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeMaxTextSize="28sp"
+        android:gravity="center_vertical" />
+    <TextView
+        android:id="@+id/w_sub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="Arus kas +Rp3,4 jt"
+        android:textColor="@color/w_muted"
+        android:textSize="12sp" />
+    <ImageView
+        android:id="@+id/w_div"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/w_line"
+        android:contentDescription="@null"
+        android:layout_marginTop="10dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="9dp"
+        android:baselineAligned="false">
+        <LinearLayout
+            android:id="@+id/w_c1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_weight="1">
+            <TextView
+                android:id="@+id/w_k1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Pemasukan"
+                android:textColor="@color/w_muted"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@+id/w_v1"
+                android:layout_width="match_parent"
+                android:layout_height="19dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Rp5,5 jt"
+                android:textColor="@color/w_text"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeMaxTextSize="14sp"
+                android:gravity="center_vertical" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/w_c2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp">
+            <TextView
+                android:id="@+id/w_k2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Pemasukan"
+                android:textColor="@color/w_muted"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@+id/w_v2"
+                android:layout_width="match_parent"
+                android:layout_height="19dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Rp5,5 jt"
+                android:textColor="@color/w_text"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeMaxTextSize="14sp"
+                android:gravity="center_vertical" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -21,6 +21,7 @@ function budView(){const m=month,tot=budStat('_all',m);
  return`<div class="stack">${card('Anggaran '+monthLabel(m),`<p class="muted" style="margin:0 0 4px">Batasi pengeluaran tiap kategori. Kamu akan diberi tahu saat mencapai 80% dan 100%. Mengubah anggaran hanya berlaku dari bulan ini ke depan.</p>
   ${tot?budRow(tot,m,true):`<div class="brow"><div class="rt"><div class="d"><b>Total pengeluaran</b><span>Belum ada batas total</span></div><button class="soft sm" data-act="budset" data-id="_all">Atur</button></div></div>`}
   ${withB.map(s=>budRow(s,m,true)).join('')}`)}
+  ${dayLimitCard()}
   ${none.length?card('Belum punya anggaran',none.map(c=>`<div class="row"><div class="d"><b><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</b><span>Terpakai ${rp(spentOf(c.id,m))} bulan ini</span></div><button data-act="budset" data-id="${c.id}">Atur</button></div>`).join('')):''}</div>`}
 function budgetCard(){
  if(!(db.budgets||[]).some(x=>x.amt>0))return card('Anggaran per kategori','<div class="empty">Batasi pengeluaran tiap kategori supaya tidak kebablasan.<br><button class="primary" data-view="bud">Atur anggaran</button></div>','','wide');

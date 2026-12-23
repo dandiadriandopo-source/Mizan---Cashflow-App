@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<scale xmlns:android="http://schemas.android.com/apk/res/android"
+    android:scaleGravity="start|center_vertical"
+    android:scaleWidth="100%">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/w_bar_warn" />
+        <corners android:radius="99dp" />
+    </shape>
+</scale>

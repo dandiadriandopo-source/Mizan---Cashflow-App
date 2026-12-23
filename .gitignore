@@ -1,0 +1,7 @@
+node_modules/
+android/.gradle/
+android/local.properties
+build/
+# dibuat ulang oleh "npx cap sync android"
+android/capacitor-cordova-android-plugins/src/main/java/
+android/capacitor-cordova-android-plugins/src/main/res/

@@ -62,6 +62,8 @@ public class MizanNotifPlugin extends Plugin {
     public void drain(PluginCall call) {
         JSObject r = new JSObject();
         r.put("items", MizanNotifStore.drain(getContext()));
+        // usulannya sekarang tampil di dalam Mizan, jadi notifikasi sarannya tidak diperlukan lagi
+        MizanAlerts.clearSuggestions(getContext());
         call.resolve(r);
     }
 }
