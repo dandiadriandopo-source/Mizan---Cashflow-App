@@ -17,8 +17,13 @@
         <TextView
             android:id="@+id/w_title"
             style="@style/WText.Title"
-            android:text="Pengeluaran Rp50.000"
-            android:textSize="13sp" />
+            android:text="-Rp50.000"
+            android:textSize="14sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="19dp"
+            android:gravity="center_vertical" />
         <TextView
             android:id="@+id/w_sub"
             style="@style/WText.Muted"

@@ -20,7 +20,7 @@
             <TextView
                 style="@style/WText.Title"
                 android:text="@string/widget_sug_label"
-                android:textSize="15sp" />
+                android:textSize="14sp" />
         </LinearLayout>
         <TextView
             android:id="@+id/w_count"

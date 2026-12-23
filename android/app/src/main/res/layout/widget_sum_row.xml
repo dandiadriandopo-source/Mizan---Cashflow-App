@@ -7,7 +7,7 @@
     android:orientation="horizontal"
     android:padding="6dp"
     android:gravity="center_vertical"
-    android:paddingStart="12dp"
+    android:paddingStart="10dp"
     android:paddingEnd="8dp">
     <LinearLayout
         android:layout_width="0dp"
@@ -20,14 +20,15 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_widget_in" />
             <TextView
                 style="@style/WText.Muted"
+                android:textSize="11sp"
                 android:text="@string/widget_in"
-                android:layout_marginStart="4dp" />
+                android:layout_marginStart="2dp" />
         </LinearLayout>
         <TextView
             android:id="@+id/w_in"
@@ -46,21 +47,22 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:layout_weight="1"
-        android:layout_marginStart="8dp">
+        android:layout_marginStart="4dp">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_widget_out" />
             <TextView
                 style="@style/WText.Muted"
+                android:textSize="11sp"
                 android:text="@string/widget_out"
-                android:layout_marginStart="4dp" />
+                android:layout_marginStart="2dp" />
         </LinearLayout>
         <TextView
             android:id="@+id/w_out"

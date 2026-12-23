@@ -31,6 +31,8 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Memasang setiap ukuran widget seperti yang dilakukan launcher, lalu memeriksa teksnya muat. Gambarnya disimpan di build/widget-preview. */
 @RunWith(RobolectricTestRunner.class)
@@ -74,20 +76,21 @@ public class MizanWidgetsTest {
         return host;
     }
 
-    private void checkFits(String where, View v, View root) {
+    /** Mengumpulkan semua teks yang terpotong atau keluar dari kotaknya. */
+    private void checkFits(String where, View v, View root, List<String> bad) {
         if (v.getVisibility() != View.VISIBLE) return;
         if (v instanceof TextView) {
             TextView t = (TextView) v;
             String label = where + " \"" + t.getText() + "\"";
-            assertNotNull(label, t.getLayout());
-            assertEquals(label + " terpotong", 0, t.getLayout().getEllipsisCount(0));
-            assertTrue(label + " lebih tinggi dari kotaknya", t.getLayout().getHeight() <= t.getHeight() - t.getPaddingTop() - t.getPaddingBottom());
+            if (t.getLayout().getEllipsisCount(0) > 0) bad.add(label + " terpotong");
+            int room = t.getHeight() - t.getPaddingTop() - t.getPaddingBottom();
+            if (t.getLayout().getHeight() > room) bad.add(label + " tinggi " + t.getLayout().getHeight() + " > " + room);
         }
         if (v != root) {
             View p = (View) v.getParent();
-            assertTrue(where + " " + v + " keluar dari wadahnya", v.getLeft() >= 0 && v.getTop() >= 0 && v.getRight() <= p.getWidth() && v.getBottom() <= p.getHeight());
+            if (v.getLeft() < 0 || v.getTop() < 0 || v.getRight() > p.getWidth() || v.getBottom() > p.getHeight()) bad.add(where + " " + v + " keluar dari wadahnya");
         }
-        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) checkFits(where, ((ViewGroup) v).getChildAt(i), root);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) checkFits(where, ((ViewGroup) v).getChildAt(i), root, bad);
     }
 
     private void save(View v, String name) throws Exception {
@@ -103,14 +106,16 @@ public class MizanWidgetsTest {
     }
 
     private void all(String suffix) throws Exception {
+        List<String> bad = new ArrayList<>();
         for (MizanWidgets.Kind k : MizanWidgets.Kind.values()) {
             for (MizanWidgets.Variant v : MizanWidgets.variants(k)) {
                 String name = k.name().toLowerCase() + "-" + v.w + "x" + v.h + suffix;
                 View view = show(k, v);
                 save(view, name);
-                checkFits(name, view, view);
+                checkFits(name, view, view, bad);
             }
         }
+        assertTrue(String.join("\n", bad), bad.isEmpty());
     }
 
     @Test
@@ -171,7 +176,7 @@ public class MizanWidgetsTest {
 
     private Notification only() {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        java.util.List<Notification> l = Shadows.shadowOf(nm).getAllNotifications();
+        List<Notification> l = Shadows.shadowOf(nm).getAllNotifications();
         assertTrue(l.size() <= 1);
         return l.isEmpty() ? null : l.get(0);
     }

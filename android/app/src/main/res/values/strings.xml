@@ -14,7 +14,7 @@
     <string name="widget_sug_desc">Transaksi dari notifikasi bank dan e-wallet yang belum kamu catat</string>
     <string name="widget_sug_short">saran</string>
     <string name="widget_sug_none">Tidak ada saran</string>
-    <string name="widget_sug_none_sub">Semua notifikasi sudah dicek</string>
+    <string name="widget_sug_none_sub">Sudah dicek</string>
     <string name="widget_today">Hari ini</string>
     <string name="widget_in">Masuk</string>
     <string name="widget_out">Keluar</string>

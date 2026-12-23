@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_card"
     android:orientation="vertical"
-    android:padding="4dp"
+    android:padding="2dp"
     android:gravity="center">
     <TextView
         style="@style/WText.Muted"
@@ -22,6 +22,6 @@
         android:autoSizeMinTextSize="9sp"
         android:autoSizeMaxTextSize="16sp"
         android:gravity="center"
-        android:layout_height="22dp"
+        android:layout_height="20dp"
         android:layout_marginTop="2dp" />
 </LinearLayout>

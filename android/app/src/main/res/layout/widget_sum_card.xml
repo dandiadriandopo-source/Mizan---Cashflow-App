@@ -25,7 +25,7 @@
             <TextView
                 android:id="@+id/w_day"
                 style="@style/WText.Muted"
-                android:text="Keluar hari ini Rp85.000"
+                android:text="Hari ini -Rp85.000"
                 android:layout_marginTop="2dp" />
         </LinearLayout>
         <ImageView

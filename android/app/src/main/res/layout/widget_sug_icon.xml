@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_card"
     android:orientation="vertical"
-    android:padding="4dp"
+    android:padding="2dp"
     android:gravity="center">
     <TextView
         android:id="@+id/w_count"
