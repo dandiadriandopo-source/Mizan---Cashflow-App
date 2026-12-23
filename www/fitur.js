@@ -35,7 +35,7 @@ let rtype='expense',revery='month',redit=null;
 function drawRec(){$('#rtypes').innerHTML=Object.entries(FORMTYPES()).map(([k,v])=>`<button type="button" data-act="rtype" data-v="${k}" class="${rtype==k?'on':''}">${v}</button>`).join('');
  $('#revery').innerHTML=Object.entries(EVERY).map(([k,v])=>`<button type="button" data-act="revery" data-v="${k}" class="${revery==k?'on':''}">${v}</button>`).join('');
  $('#rcatwrap').hidden=rtype!='expense';$('#rdaywrap').hidden=revery!='month';$('#rdowwrap').hidden=revery!='week'}
-function openRec(r){fillWal('#rwal','#rwalwrap',r?(r.w||defWallet()):undefined);$('#rdow').innerHTML=[1,2,3,4,5,6,0].map(i=>`<option value="${i}">${HARI[i]}</option>`).join('');$('#rdow').value=String(r?.dow??new Date().getDay());$('#rauto').checked=!!r?.auto;setTags('rtags',r?.tags);redit=r?.id||null;rtype=r?.type||'expense';revery=r?.every||'month';$('#rtitle').textContent=r?'Ubah transaksi berulang':'Transaksi berulang baru';
+function openRec(r){fillWal('#rwal','#rwalwrap',r&&walOf(r));$('#rdow').innerHTML=[1,2,3,4,5,6,0].map(i=>`<option value="${i}">${HARI[i]}</option>`).join('');$('#rdow').value=String(r?.dow??new Date().getDay());$('#rauto').checked=!!r?.auto;setTags('rtags',r?.tags);redit=r?.id||null;rtype=r?.type||'expense';revery=r?.every||'month';$('#rtitle').textContent=r?'Ubah transaksi berulang':'Transaksi berulang baru';
  $('#rname').value=r?.name||'';$('#ramt').value=r?r.amt.toLocaleString('id-ID'):'';$('#rday').value=r?.day||'';
  $('#rcat').innerHTML=db.cats.map(c=>`<option value="${c.id}" ${r?.cat==c.id?'selected':''}>${esc(c.name)}</option>`).join('');
  $('#rerr').textContent='';drawRec();$('#recdlg').showModal()}

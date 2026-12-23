@@ -167,7 +167,7 @@ function fillCats(sel,q=''){const ql=q.trim().toLowerCase(),m=ql?db.cats.filter(
  $('#cat').value=ql?m[0].id:sel}
 function open_(t,k='expense'){clearScan();editing=t?t.id:null;type=t?t.type:k;catPh=false;$('#ftitle').textContent=t?'Ubah catatan':'Catat baru';
  $('#amt').value=t?t.amt.toLocaleString('id-ID'):'';$('#note').value=t?.note||'';setTags('tags',t?.tags);$('#date').value=t?t.date:(month==today.slice(0,7)?today:month+'-01');
- $('#catq2').value='';$('#catq2').hidden=db.cats.length<=6;fillCats(t?.cat||db.cats[0].id);fillWal('#wal','#walwrap',t?.w);
+ $('#catq2').value='';$('#catq2').hidden=db.cats.length<=6;fillCats(t?.cat||db.cats[0].id);fillWal('#wal','#walwrap',t&&walOf(t));
  $('#err').textContent='';drawTypes();$('#dlg').showModal()}
 let previewUrl=null, scanId=0;
 function clearScan(){$('#scaninfo').hidden=true;$('#voiceinfo').hidden=true;$('#amtchips').innerHTML='';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null}
@@ -229,7 +229,7 @@ document.addEventListener('change',async e=>{
  if(e.target.id=='file'&&e.target.files[0]){try{const s=JSON.parse(await e.target.files[0].text());if(!valid(s))throw 0;if(confirm('Data sekarang akan diganti dengan isi backup. Lanjut?')){db=s;persist();autoRun();render();syncReminders()}}catch{alert('File backup tidak valid.')}}
 });
 document.addEventListener('input',e=>{const t=e.target;
- if(t.classList.contains('money')){const n=t.value.replace(/\D/g,'').slice(0,13);t.value=n?(+n).toLocaleString('id-ID'):''}
+ if(t.classList.contains('money')){const n=t.value.replace(/\D/g,'').slice(0,13);t.value=(t.id=='walbal'&&/^\s*[-−]/.test(t.value)?'-':'')+(n?(+n).toLocaleString('id-ID'):'')} // hanya saldo dompet yang boleh minus
  else if(t.id=='txq'){txq=t.value;$('#txres').innerHTML=txRes()}
  else if(t.id=='catq2')fillCats($('#cat').value,t.value)});
 document.addEventListener('submit',e=>{e.preventDefault();FORMS[e.target.id]?.(e)});

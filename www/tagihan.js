@@ -83,7 +83,7 @@ function openBill(b){
  $('#bcat').innerHTML=db.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
  $('#bcat').value=b?.cat||(db.cats.find(c=>/tagih/i.test(c.name))||db.cats[0]).id;
  $('#bdue').value=b?bnext:today;$('#bn').value=b?.n||'';$('#bpaid').value=b?.n?s.done:'';
- $('#bremind').value=String(b?.remind??3);fillWal('#bwal','#bwalwrap',b?(b.w||defWallet()):undefined);setTags('btags',b?.tags);
+ $('#bremind').value=String(b?.remind??3);fillWal('#bwal','#bwalwrap',b&&walOf(b));setTags('btags',b?.tags);
  $('#berr').textContent='';drawBill();$('#billdlg').showModal()}
 ACTS.billnew=()=>openBill();
 ACTS.billedit=b=>{const x=bills().find(i=>i.id==b.dataset.id);if(x)openBill(x)};
@@ -115,7 +115,7 @@ let payId=null,payDue='';
 ACTS.billpay=e=>{const b=bills().find(x=>x.id==e.dataset.id);if(!b)return;const s=bState(b);if(s.closed)return;
  payId=b.id;payDue=s.next;$('#paytitle').textContent='Bayar '+b.name;
  $('#payinfo').textContent=`Jatuh tempo ${Period.short(s.next)}${b.n?`, cicilan ${s.no} dari ${b.n}`:''}. Nominal boleh diubah kalau tagihannya berbeda.`;
- $('#payamt').value=b.amt.toLocaleString('id-ID');$('#paydate').value=today;fillWal('#paywal','#paywalwrap',b.w||defWallet());$('#payerr').textContent='';$('#paydlg').showModal()};
+ $('#payamt').value=b.amt.toLocaleString('id-ID');$('#paydate').value=today;fillWal('#paywal','#paywalwrap',walOf(b));$('#payerr').textContent='';$('#paydlg').showModal()};
 FORMS.payform=()=>{
  if(!$('#paydlg').open)return;const b=bills().find(x=>x.id==payId);if(!b)return;
  const amt=+$('#payamt').value.replace(/\D/g,''),date=$('#paydate').value;
