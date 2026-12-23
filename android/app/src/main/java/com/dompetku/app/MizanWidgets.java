@@ -217,7 +217,7 @@ final class MizanWidgets {
     }
 
     private static String emptyTitle(MizanWidgetStore.State s) {
-        return !s.ready ? "Buka Mizan" : s.listening ? "Tidak ada saran" : "Saran belum aktif";
+        return !s.ready ? "Buka Mizan" : s.listening ? "Tidak ada saran" : "Belum aktif";
     }
 
     private static String emptySub(MizanWidgetStore.State s) {
