@@ -95,7 +95,7 @@ const Inbox=(()=>{
  ACTS.ngrant=()=>{AppLock.holdOff(180);N('openSettings').catch(()=>{})};
  ACTS.ndisable=async()=>{if(!confirm('Matikan pembacaan notifikasi dan hapus semua usulan yang tersimpan?'))return;setCfg({on:false});jset(IK,[]);try{await N('configure',{on:false,packages:[]});await N('drain')}catch{}render();toast('Pembacaan notifikasi dimatikan')};
  ACTS.napp=t=>{const c=cfg(),p=t.dataset.v,s=new Set(c.pkgs);t.checked?s.add(p):s.delete(p);setCfg({pkgs:[...s]});sync()};
- ACTS.ncustomadd=()=>{const v=($('#ncustom').value||'').trim(),nm=($('#ncustomname').value||'').trim().slice(0,24);if(!/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v))return alert('Nama paket tidak valid. Contoh: com.contoh.aplikasi');const c=cfg();setCfg({custom:[...new Set([...c.custom,v])],labels:{...(c.labels||{}),...(nm?{[v]:nm}:{})}});sync();render()};
+ FORMS.ncustomform=()=>{const v=($('#ncustom').value||'').trim(),nm=($('#ncustomname').value||'').trim().slice(0,24);if(!/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(v))return alert('Nama paket tidak valid. Contoh: com.contoh.aplikasi');const c=cfg();setCfg({custom:[...new Set([...c.custom,v])],labels:{...(c.labels||{}),...(nm?{[v]:nm}:{})}});sync();render()};
  ACTS.ncustomdel=b=>{setCfg({custom:cfg().custom.filter(x=>x!=b.dataset.v)});sync();render()};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshStatus();pull()}});
  setInterval(()=>{if(!document.hidden)pull()},20000);
@@ -108,7 +108,7 @@ const Inbox=(()=>{
    <p class="muted" style="margin:0 0 6px">Centang aplikasi yang boleh dibaca:</p>
    ${APPS.map(([p,n])=>`<label class="chk" style="margin:6px 0"><input type="checkbox" ${c.pkgs.includes(p)?'checked':''} data-act="napp" data-v="${p}" aria-label="${n}"><span>${n}<small>${p}</small></span></label>`).join('')}
    ${c.custom.map(p=>`<div class="row"><div class="d"><b>${esc((c.labels||{})[p]||p)}</b><span>${esc(p)}</span></div><button data-act="ncustomdel" data-v="${esc(p)}" aria-label="Hapus">✕</button></div>`).join('')}
-   <div class="inline" style="margin-top:8px"><input id="ncustomname" placeholder="Nama (misal SeaBank)" maxlength="24" autocomplete="off" style="flex:.7"><input id="ncustom" placeholder="Nama paket" autocomplete="off"></div><button class="soft" data-act="ncustomadd" style="margin-top:6px">Tambah aplikasi</button>
+   <form id="ncustomform"><label>Nama aplikasi (opsional)<input id="ncustomname" placeholder="Misal: SeaBank" maxlength="24" autocomplete="off"></label><label>Nama paket<input id="ncustom" placeholder="Misal: com.contoh.aplikasi" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button class="soft" style="margin-top:10px">Tambah aplikasi</button></form>
    <p class="muted" style="margin:10px 0 0">Kalau notifikasi sebuah aplikasi tidak muncul, nama paketnya mungkin berbeda dari daftar ini: tambahkan lewat kolom di atas. Usulan kedaluwarsa setelah 7 hari dan teks singkatnya disimpan di HP sampai kamu catat atau abaikan.</p>
    <div class="acts" style="margin-top:10px"><button class="soft neg" data-act="ndisable">Matikan & hapus usulan</button></div>`);
  }
