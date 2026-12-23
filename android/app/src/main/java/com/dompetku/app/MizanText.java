@@ -33,6 +33,11 @@ final class MizanText {
     private static final Pattern FAILED = Pattern.compile(
         "\\b(?:gagal|ditolak|dibatalkan|kedaluwarsa|kadaluarsa|menunggu pembayaran|belum dibayar|jatuh tempo|segera bayar|tagihan (?:anda|kamu))\\b", I);
 
+    private static final Pattern TOPUP = Pattern.compile("\\b(?:top[- ]?up|isi saldo)\\b", I);
+    private static final Pattern REFUND = Pattern.compile("\\b(?:refund|pengembalian dana|cashback)\\b", I);
+    private static final Pattern ORDER = Pattern.compile("\\b(?:pesanan|order|transaksi|struk)\\b", I);
+    private static final Pattern BACKUP = Pattern.compile("mizan-auto-\\d{4}-\\d{2}-\\d{2}(?:-([a-z0-9]{1,12}))?\\.json");
+
     private static final Pattern AMOUNT = Pattern.compile(CUR + "(\\d[\\d.,]*)", I);
     private static final Pattern BAL_BEFORE = Pattern.compile("(?:sisa\\s+)?(?:saldo|balance)(?!\\s+(?:senilai|sebesar|sejumlah|nominal))(?:\\s+[\\w'’]+){0,3}\\s*[:\\-=]?\\s*$", I);
     private static final Pattern FEE_BEFORE = Pattern.compile("(?:biaya|admin|fee|denda|pajak|potongan|poin|kuota|limit|plafon|maksimal|maks)[\\w\\s]{0,18}[:\\-=]?\\s*$", I);
@@ -56,6 +61,28 @@ final class MizanText {
     /** Promo, tagihan yang belum dibayar, dan transaksi gagal bukan uang yang benar-benar bergerak. */
     static boolean isNoise(String s) {
         return PROMO.matcher(s).find() || FAILED.matcher(s).find();
+    }
+
+    /** Aplikasi toko sering mengirim promo bernominal. Yang diteruskan hanya yang jelas transaksi. Daftarnya sama dengan SHOPS di notif-bank.js. */
+    static boolean isShopNoise(String pkg, String s) {
+        return isShop(pkg) && (isNoise(s) || type(s).isEmpty() && !ORDER.matcher(s).find());
+    }
+
+    private static boolean isShop(String pkg) {
+        return "com.jagocoffee.jago".equals(pkg) || "com.watsons.id.android".equals(pkg);
+    }
+
+    /** Di aplikasi toko, "Pesanan diterima" bukan uang masuk: bawaannya pengeluaran kecuali pengembalian dana. */
+    static String type(String pkg, String s) {
+        String t = type(s);
+        if (!isShop(pkg) || t.isEmpty() && TOPUP.matcher(s).find()) return t;
+        return REFUND.matcher(s).find() ? INCOME : EXPENSE;
+    }
+
+    /** Seri dari nama file backup otomatis: "" untuk nama lama tanpa seri, null kalau bukan backup otomatis. */
+    static String backupSeries(String name) {
+        Matcher m = BACKUP.matcher(name);
+        return m.matches() ? m.group(1) == null ? "" : m.group(1) : null;
     }
 
     static long moneyNum(String raw) {

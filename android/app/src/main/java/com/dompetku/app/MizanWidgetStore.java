@@ -169,7 +169,7 @@ final class MizanWidgetStore {
         String all = x.optString("title") + ". " + x.optString("text");
         String pkg = x.optString("pkg");
         String name = names == null ? "" : names.optString(pkg, "");
-        return new Suggestion(x.optString("nid"), name.isEmpty() ? "Notifikasi" : name, MizanText.type(all), MizanText.amount(all), x.optLong("at"));
+        return new Suggestion(x.optString("nid"), name.isEmpty() ? "Notifikasi" : name, MizanText.type(pkg, all), MizanText.amount(all), x.optLong("at"));
     }
 
     static JSONObject names(Context c) {

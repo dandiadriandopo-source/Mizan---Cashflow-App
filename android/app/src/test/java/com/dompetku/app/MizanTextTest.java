@@ -9,6 +9,31 @@ import org.junit.Test;
 public class MizanTextTest {
 
     @Test
+    public void shopPromosAreDroppedButPurchasesAreKept() {
+        String jago = "com.jagocoffee.jago", watsons = "com.watsons.id.android";
+        assertTrue(MizanText.isShopNoise(watsons, "Diskon spesial. Belanja mulai Rp50.000"));
+        assertTrue(MizanText.isShopNoise(jago, "Pagi! Kopi susu cuma Rp10.000 hari ini"));
+        assertFalse(MizanText.isShopNoise(jago, "Pembayaran berhasil. Total Rp18.000"));
+        assertFalse(MizanText.isShopNoise(watsons, "Pesanan kamu diterima. Total Rp120.000"));
+        assertFalse(MizanText.isShopNoise("com.bca", "Promo Rp10.000"));
+    }
+
+    @Test
+    public void shopOrdersAreExpenses() {
+        assertEquals("expense", MizanText.type("com.watsons.id.android", "Pesanan kamu diterima. Total Rp120.000"));
+        assertEquals("income", MizanText.type("com.watsons.id.android", "Pengembalian dana Rp120.000 berhasil"));
+        assertEquals("income", MizanText.type("com.bca", "Transfer diterima Rp120.000"));
+    }
+
+    @Test
+    public void backupFilesAreGroupedBySeries() {
+        assertEquals("", MizanText.backupSeries("mizan-auto-2026-12-23.json"));
+        assertEquals("mjx3k2ab", MizanText.backupSeries("mizan-auto-2026-12-23-mjx3k2ab.json"));
+        assertEquals(null, MizanText.backupSeries("mizan-backup-2026-12-23.json"));
+        assertEquals(null, MizanText.backupSeries("mizan-auto-2026-12-23 (1).json"));
+    }
+
+    @Test
     public void secretsAreDropped() {
         String[] secrets = {
             "OTP Anda 123456 untuk transaksi Rp50.000",

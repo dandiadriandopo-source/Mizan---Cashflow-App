@@ -38,10 +38,12 @@ function recDue(r,tx,today){
 // b: {id, every:'once'|'week'|'month'|'year', due, n? (total cicilan), paid0? (sudah dibayar sebelum jadwal ini), skip?:[tanggal]}
 const billDate=(b,k)=>b.every=='once'?(k?null:b.due):b.every=='week'?addDays(b.due,7*k):addMonths(b.due,b.every=='year'?12*k:k);
 const billCount=b=>b.every=='once'?1:b.n?Math.max(0,b.n-(b.paid0||0)):Infinity;
-const billPaidSet=(b,tx)=>{const s=new Set(b.skip||[]);for(const t of tx)if(t.bid==b.id&&t.due)s.add(t.due);return s};
+// Pembayaran sebagian (t.part) dijumlahkan per jatuh tempo; lunas setelah jumlahnya mencapai nominal tagihan.
+const billParts=(b,tx)=>{const m={};for(const t of tx)if(t.bid==b.id&&t.due&&t.part)m[t.due]=(m[t.due]||0)+t.amt;return m};
+const billPaidSet=(b,tx)=>{const s=new Set(b.skip||[]),p=billParts(b,tx);for(const t of tx)if(t.bid==b.id&&t.due&&!t.part)s.add(t.due);for(const d in p)if(p[d]>=b.amt)s.add(d);return s};
 // Status satu tagihan: jatuh tempo terdekat yang belum dibayar, tunggakan, dan kemajuan cicilan.
 function billState(b,tx,today,ahead=today){
- const paid=billPaidSet(b,tx),n=billCount(b),late=[],open=[];let next=null,k=0,hit=0;
+ const parts=billParts(b,tx),paid=billPaidSet(b,tx),n=billCount(b),late=[],open=[];let next=null,k=0,hit=0;
  for(;k<n&&k<5000;k++){const d=billDate(b,k);if(!d)break;
   if(paid.has(d)){hit++;continue}
   if(!next)next={date:d,k};
@@ -49,7 +51,8 @@ function billState(b,tx,today,ahead=today){
   if(d<=ahead)open.push(d);
   if(d>today&&d>ahead&&!(b.n&&hit<paid.size))break}
  const total=b.every=='once'?1:b.n||null,done=(b.paid0||0)+hit;
- return{next:next&&next.date,no:next&&(b.paid0||0)+next.k+1,late,open,total,done,left:total===null?null:Math.max(0,total-done),closed:!next}}
+ for(const d in parts)if(paid.has(d))delete parts[d];   // tinggal cicilan yang baru dibayar sebagian
+ return{parts,rest:next?b.amt-(parts[next.date]||0):0,partSum:Object.values(parts).reduce((s,v)=>s+v,0),next:next&&next.date,no:next&&(b.paid0||0)+next.k+1,late,open,total,done,left:total===null?null:Math.max(0,total-done),closed:!next}}
 // Ubah jadwal tanpa kehilangan hitungan cicilan yang sudah dibayar.
 function billReschedule(b,tx,today,next,every,paidTotal){
  const o={...b,due:next,every};delete o.skip;delete o.paid0;

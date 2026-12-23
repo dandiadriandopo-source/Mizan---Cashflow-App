@@ -26,6 +26,10 @@ const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const AUTOLOG='mizan-autolog';
 const autoIds=()=>{try{const v=JSON.parse(localStorage.getItem(AUTOLOG));return Array.isArray(v)?v:[]}catch{return[]}};
 const setAutoIds=l=>{try{localStorage.setItem(AUTOLOG,JSON.stringify(l.slice(-200)))}catch{}};
+const txLine=t=>`${t.note||(t.type=='expense'?catOf(t.cat).name:TYPES()[t.type])}, ${rp(t.amt)}, ${Period.short(t.date)}`;
+const near=(a,b,n)=>Math.abs(Jadwal.diff(a,b))<=n;
+// Catatan manual yang sebenarnya jadwal r di tanggal itu: jenis, nominal, dan kategori sama; bulanan boleh beda 3 hari.
+const recTwin=(r,date)=>newest(db.tx).find(t=>!t.rid&&!t.bid&&!t.solo&&t.type==r.type&&t.amt==r.amt&&(r.type!='expense'||t.cat==r.cat)&&near(t.date,date,r.every=='month'?3:0));
 // Dipanggil saat aplikasi dibuka, kembali ke depan, dan setelah jadwal disimpan. Jadwal yang terlewat dicatat dengan tanggal aslinya.
 function autoRun(){
  const made=[];let changed=false;
@@ -33,15 +37,16 @@ function autoRun(){
   if(!Jadwal.isDate(r.last)){r.last=Jadwal.addDays(today,-1);changed=true}
   const d=Jadwal.recDue(r,db.tx,today);
   for(const date of d.dates){const id=`a-${r.id}-${date}`;if(db.tx.some(t=>t.id==id))continue;
+   const m=recTwin(r,date);if(m){putTx({...m,rid:r.id,occ:date});changed=true;continue}   // sudah dicatat sendiri
    const t={id,type:r.type,amt:r.amt,date,note:r.name.slice(0,100),rid:r.id,occ:date,auto:true};
    if(r.type=='expense')t.cat=r.cat;if(r.tags?.length)t.tags=[...r.tags];
    if(wallets().length)t.w=wal(r.w)?r.w:defWallet();
-   db.tx.push(t);made.push(t)}
+   db.tx.push(linkSave(t));made.push(t)}
   if(d.last!=r.last){r.last=d.last;changed=true}}
  if(changed)persist();
  if(made.length)setAutoIds([...autoIds(),...made.map(t=>t.id)]);
  return made}
-function autoCard(){const ids=new Set(autoIds()),l=db.tx.filter(t=>ids.has(t.id)).sort((a,b)=>b.date.localeCompare(a.date));if(!l.length)return'';
+function autoCard(){const ids=new Set(autoIds()),l=newest(db.tx.filter(t=>ids.has(t.id)));if(!l.length)return'';
  return card(`Tercatat otomatis (${l.length})`,rows(l.slice(0,3))+(l.length>3?`<p class="muted" style="margin:10px 4px 0">${l.length-3} lainnya ada di tab Transaksi.</p>`:''),'<button class="soft sm" data-act="autook">Oke</button>','wide')}
 ACTS.autook=()=>{setAutoIds([]);render()};
 
@@ -54,15 +59,15 @@ const billMeta=(b,s)=>[b.kind=='loan'?'Cicilan':'Tagihan',BEVERY[b.every].toLowe
 function billRow(b,s,manage){
  const late=s.late.length;
  const when=s.closed?'Lunas':`${Period.short(s.next)} · <span class="${late?'over':Jadwal.diff(today,s.next)<=3?'warn':''}">${dueText(s.next)}</span>`;
- const loan=b.n?`<div class="track" role="img" aria-label="${s.done} dari ${b.n} cicilan dibayar"><i class="ok" style="width:${Math.min(100,s.done/b.n*100)}%"></i></div><div class="gl"><span>${s.done} dari ${b.n} dibayar</span><span>Sisa ${rp(s.left*b.amt)}</span></div>`:'';
+ const loan=b.n?`<div class="track" role="img" aria-label="${s.done} dari ${b.n} cicilan dibayar"><i class="ok" style="width:${Math.min(100,s.done/b.n*100)}%"></i></div><div class="gl"><span>${s.done} dari ${b.n} dibayar</span><span>Sisa ${rp(s.left*b.amt-s.partSum)}</span></div>`:'';
  return`<div class="brow"><div class="rt"><div class="d"><b><i class="dot" style="background:${catOf(b.cat).color}"></i>${esc(b.name)}</b><span>${esc(billMeta(b,s))}</span></div><span class="a">${rp(b.amt)}</span></div>
- ${loan}<div class="gl duel"><span>${when}</span>${late>1?`<span class="over">${late} belum dibayar</span>`:''}</div>
+ ${!s.closed&&s.rest<b.amt?`<div class="gl"><span>Sudah dibayar ${rp(b.amt-s.rest)}</span><span class="warn">Kurang ${rp(s.rest)}</span></div>`:''}${loan}<div class="gl duel"><span>${when}</span>${late>1?`<span class="over">${late} belum dibayar</span>`:''}</div>
  <div class="acts bacts">${s.closed?'<span class="tag">Selesai</span>':`<button class="add sm" data-act="billpay" data-id="${b.id}">Bayar</button>`}${manage?`<button class="soft sm" data-act="billedit" data-id="${b.id}" aria-label="Ubah ${esc(b.name)}">Ubah</button><button class="soft sm" data-act="billdel" data-id="${b.id}" aria-label="Hapus ${esc(b.name)}">Hapus</button>`:''}</div></div>`}
 const billSorted=()=>bills().map(b=>({b,s:bState(b)})).sort((x,y)=>x.s.closed-y.s.closed||(x.s.next||'').localeCompare(y.s.next||''));
 function billView(){
  const end=Period.monthRange(today.slice(0,7)).to,l=billSorted(),open=l.filter(x=>!x.s.closed),done=l.filter(x=>x.s.closed);
- let sum=0,cnt=0;for(const{b}of open){const n=bState(b,end).open.length;sum+=n*b.amt;cnt+=n}
- const debt=open.reduce((a,{b,s})=>a+(b.kind=='loan'&&b.n?s.left*b.amt:0),0);
+ let sum=0,cnt=0;for(const{b}of open){const s=bState(b,end),n=s.open.length;sum+=n*b.amt-s.open.reduce((a,d)=>a+(s.parts[d]||0),0);cnt+=n}
+ const debt=open.reduce((a,{b,s})=>a+(b.kind=='loan'&&b.n?s.left*b.amt-s.partSum:0),0);
  return`<div class="stack">${card('Tagihan & cicilan',(l.length?`<div class="wtot big"><small>Perlu dibayar sampai akhir bulan ini${cnt?` (${cnt})`:''}</small><b class="n">${rp(sum)}</b></div>${debt?`<p class="muted" style="margin:0 0 4px">Sisa semua cicilan ${rp(debt)}</p>`:''}`:'')
   +(open.length?open.map(x=>billRow(x.b,x.s,true)).join(''):`<div class="empty">${l.length?'Semua tagihan sudah lunas.':'Catat tagihan listrik, internet, atau cicilan supaya tidak terlewat jatuh tempo.'}</div>`)
   +'<p class="muted" style="margin:12px 0 0">Menekan Bayar hanya mencatat pengeluaran di Mizan. Pembayarannya tetap kamu lakukan sendiri.</p>','<button class="add sm" data-act="billnew">+ Tambah</button>')}
@@ -101,6 +106,7 @@ FORMS.billform=()=>{
  let b={id:old?.id||uid(),name,kind:bkind,amt,cat:$('#bcat').value,every:bevery,due:old?.due||due,remind:+$('#bremind').value};
  if(bkind=='loan')b.n=n;
  if(old?.skip)b.skip=old.skip;if(old?.paid0&&bkind=='loan')b.paid0=old.paid0;
+ if(old&&due&&due!=bnext)db.tx=db.tx.map(t=>t.bid==old.id&&t.part&&t.due==bnext?{...t,due}:t);   // bayaran sebagian ikut ke jatuh tempo barunya
  if(old&&due&&(due!=bnext||bevery!=old.every))b=Jadwal.billReschedule(b,db.tx,today,due,bevery,paid);
  else if(bkind=='loan'){ // jadwal tetap: sesuaikan hanya jumlah yang sudah dibayar sebelum memakai Mizan
   const hit=old?bState({...b,paid0:0}).done:0;b.paid0=Math.max(0,paid-hit)}
@@ -110,20 +116,49 @@ FORMS.billform=()=>{
  persist();tapGuard=Date.now()+400;$('#billdlg').close();render();toast(b.kind=='loan'?'Cicilan disimpan':'Tagihan disimpan',null,'ok');
  if(b.remind>=0)askNotif().then(syncPlan)};
 
+/* ---- pencatatan ganda ---- */
+// Dipanggil sebelum transaksi baru dari form disimpan. t bisa diberi tanda tagihan/jadwal.
+// Hasil: null = simpan seperti biasa, 'stop' = batal menyimpan, {undo} = sudah digabung dengan catatan yang ada.
+function askDouble(t){
+ if(t.w&&(t.type=='income'||t.type=='expense')){
+  const o=newest(db.tx).find(x=>x.type==(t.type=='income'?'expense':'income')&&x.amt==t.amt&&walOf(x)!=t.w&&near(x.date,t.date,1)&&!x.bid&&!x.rid);
+  if(o){const[a,b]=t.type=='income'?[walOf(o),t.w]:[t.w,walOf(o)];
+   if(confirm(`Ini pindahan uangmu sendiri dari ${wal(a).name} ke ${wal(b).name}?\n\nSudah ada catatan: ${txLine(o)}\n\nOK: gabungkan menjadi satu transfer.\nBatal: simpan sebagai ${t.type=='income'?'pemasukan':'pengeluaran'}.`)){
+    putTx({id:o.id,type:'transfer',amt:o.amt,date:o.date,note:o.note||t.note,w:a,w2:b});return{undo:()=>{putTx(o);persist();render()}}}
+   return null}}
+ if(t.type=='expense')for(const b of bills()){const s=bState(b);
+  if(s.closed||!near(s.next,t.date,10)||!(t.amt==s.rest||(t.note||'').toLowerCase().includes(b.name.toLowerCase())))continue;
+  if(confirm(`Ini pembayaran “${b.name}” yang jatuh tempo ${Period.short(s.next)}?\n\nOK: tagihannya ikut ditandai dibayar.\nBatal: simpan sebagai transaksi biasa.`)){t.bid=b.id;t.due=s.next;if(t.amt<s.rest&&b.kind=='loan')t.part=true;return null}}
+ for(const r of db.rec||[]){if(r.type!=t.type||r.amt!=t.amt||(r.type=='expense'&&r.cat!=t.cat)||Jadwal.recHas(r,db.tx,t.date))continue;
+  if(confirm(`Ini “${r.name}” dari transaksi berulang?\n\nOK: jadwal itu dianggap sudah dicatat.\nBatal: simpan sebagai transaksi biasa.`)){t.rid=r.id;t.occ=t.date;return null}
+  t.solo=true}
+ const x=newest(db.tx).find(x=>x.type==t.type&&x.amt==t.amt&&x.date==t.date&&(x.cat==t.cat||Inbox.pending?.()));
+ return x&&!confirm(`Sudah ada catatan yang sama:\n${txLine(x)}\n\nTetap simpan sebagai catatan baru?`)?'stop':null}
+
 /* ---- bayar ---- */
-let payId=null,payDue='';
+let payId=null,payDue='',payRest=0,payPart=false;
+// Nominal di bawah tagihan: bayar sebagian (sisanya tetap terutang) atau memang segitu tagihannya.
+function drawPay(){const a=+$('#payamt').value.replace(/\D/g,''),less=a>0&&a<payRest;$('#paymodebox').hidden=!less;if(!less)return;
+ $('#paymode').innerHTML=[[1,'Bayar sebagian'],[0,'Lunas segini']].map(([k,v])=>`<button type="button" data-act="paymode" data-v="${k}" class="${payPart==!!k?'on':''}">${v}</button>`).join('');
+ $('#payhint').textContent=payPart?`Kurang ${rp(payRest-a)} dan masih ditagih.`:'Jatuh tempo ini dianggap lunas.'}
+ACTS.paymode=b=>{payPart=b.dataset.v=='1';drawPay()};
+document.addEventListener('input',e=>{if(e.target.id=='payamt')drawPay()});
 ACTS.billpay=e=>{const b=bills().find(x=>x.id==e.dataset.id);if(!b)return;const s=bState(b);if(s.closed)return;
- payId=b.id;payDue=s.next;$('#paytitle').textContent='Bayar '+b.name;
- $('#payinfo').textContent=`Jatuh tempo ${Period.short(s.next)}${b.n?`, cicilan ${s.no} dari ${b.n}`:''}. Nominal boleh diubah kalau tagihannya berbeda.`;
- $('#payamt').value=b.amt.toLocaleString('id-ID');$('#paydate').value=today;fillWal('#paywal','#paywalwrap',walOf(b));$('#payerr').textContent='';$('#paydlg').showModal()};
+ payId=b.id;payDue=s.next;payRest=s.rest;payPart=b.kind=='loan'||s.rest<b.amt;$('#paytitle').textContent='Bayar '+b.name;
+ $('#payinfo').textContent=`Jatuh tempo ${Period.short(s.next)}${b.n?`, cicilan ${s.no} dari ${b.n}`:''}.${s.rest<b.amt?` Sudah dibayar ${rp(b.amt-s.rest)}, kurang ${rp(s.rest)}.`:''} Nominal boleh diubah kalau tagihannya berbeda.`;
+ $('#payamt').value=s.rest.toLocaleString('id-ID');drawPay();$('#paydate').value=today;fillWal('#paywal','#paywalwrap',walOf(b));$('#payerr').textContent='';$('#paydlg').showModal()};
 FORMS.payform=()=>{
  if(!$('#paydlg').open)return;const b=bills().find(x=>x.id==payId);if(!b)return;
  const amt=+$('#payamt').value.replace(/\D/g,''),date=$('#paydate').value;
  if(!amt)return $('#payerr').textContent='Nominal harus lebih dari 0.';if(!date)return $('#payerr').textContent='Isi tanggal dulu.';
- const s=bState(b),t={id:uid(),type:'expense',amt,date,note:(b.name+(b.n?` (cicilan ${s.no}/${b.n})`:'')).slice(0,100),cat:b.cat,bid:b.id,due:payDue};
+ const part=amt<payRest&&payPart,done=(msg,undo)=>{persist();tapGuard=Date.now()+400;$('#paydlg').close();render();toast(msg,undo,'ok')};
+ const twin=newest(db.tx).find(x=>x.type=='expense'&&!x.bid&&x.amt==amt&&(near(x.date,payDue,10)||near(x.date,date,3)));
+ if(twin&&confirm(`Sudah ada catatan yang sama:\n${txLine(twin)}\n\nPakai catatan itu sebagai pembayaran “${b.name}”? Batal: buat catatan baru.`)){
+  putTx({...twin,bid:b.id,due:payDue,...(part?{part}:{})});return done('Catatan yang ada dipakai',()=>{putTx(twin);persist();render()})}
+ const s=bState(b),t={id:uid(),type:'expense',amt,date,note:(b.name+(b.n?` (cicilan ${s.no}/${b.n})`:'')).slice(0,100),cat:b.cat,bid:b.id,due:payDue};if(part)t.part=true;
  if(b.tags?.length)t.tags=[...b.tags];if(wallets().length)t.w=$('#paywal').value;
  db.tx.push(t);persist();tapGuard=Date.now()+400;$('#paydlg').close();render();
- const w=spendWarn(t);toast(`Dibayar: ${b.name} ${rp(amt)}${w?' · '+w.text:''}`,()=>{db.tx=db.tx.filter(x=>x.id!=t.id);persist();render()},w?(w.level==2?'bad':'warn'):'ok')};
+ const w=spendWarn(t);toast(`${part?'Dibayar sebagian':'Dibayar'}: ${b.name} ${rp(amt)}${w?' · '+w.text:''}`,()=>{db.tx=db.tx.filter(x=>x.id!=t.id);persist();render()},w?(w.level==2?'bad':'warn'):'ok')};
 // Sudah dibayar dan sudah tercatat (misal dari usulan notifikasi): tandai lunas tanpa membuat pengeluaran kedua.
 ACTS.payskip=()=>{const b=bills().find(x=>x.id==payId);if(!b)return;const d=payDue;b.skip=[...(b.skip||[]),d];persist();$('#paydlg').close();render();
  toast('Ditandai lunas tanpa catatan baru',()=>{const x=bills().find(i=>i.id==b.id);if(!x)return;x.skip=(x.skip||[]).filter(i=>i!=d);if(!x.skip.length)delete x.skip;persist();render()},'ok')};
@@ -134,9 +169,10 @@ const at=(d,h)=>{const x=Period.parse(d);x.setHours(h,0,0,0);return x};
 function billNotifs(now=Date.now()){
  const out=[];
  for(const b of bills()){if(!(b.remind>=0))continue;
-  for(const d of bState(b,Jadwal.addDays(today,62)).open.filter(d=>d>=Jadwal.addDays(today,-1)).slice(0,4))
+  const st=bState(b,Jadwal.addDays(today,62));
+  for(const d of st.open.filter(d=>d>=Jadwal.addDays(today,-1)).slice(0,4))
    for(const[off,txt]of new Map([[-b.remind,b.remind==1?'jatuh tempo besok':`jatuh tempo ${b.remind} hari lagi`],[0,'jatuh tempo hari ini'],[1,'lewat jatuh tempo kemarin. Sudah dibayar? Tandai di Mizan']])){
-    const w=at(Jadwal.addDays(d,off),9);if(+w>now)out.push({at:w,title:(b.kind=='loan'?'Cicilan: ':'Tagihan: ')+b.name,body:`${rp(b.amt)} ${txt}.`})}}
+    const w=at(Jadwal.addDays(d,off),9);if(+w>now)out.push({at:w,title:(b.kind=='loan'?'Cicilan: ':'Tagihan: ')+b.name,body:`${rp(b.amt-(st.parts[d]||0))} ${txt}.`})}}
  return out.sort((a,b)=>a.at-b.at).slice(0,100)}
 function syncPlan(){if(!native())return;remQueue=remQueue.then(async()=>{
  const old=(await LN('getPending')).notifications.filter(n=>n.id>=5000&&n.id<6000);

@@ -1,0 +1,98 @@
+// Saldo, periode pembanding, gajian, peringatan anggaran, backup, dan aplikasi toko di pembaca notifikasi.
+const test=require('node:test'),eq=require('node:assert').deepStrictEqual,app=require('./_app.js');
+const T=(id,type,amt,date,x={})=>({id,type,amt,date,note:'',...(type=='expense'?{cat:'c0'}:{}),...x});
+const W=init=>[{id:'w1',name:'Bank',color:'#2563eb',init}];
+const D='2026-12-23',on=(now,o)=>({now,...o});
+
+test('dompet pertama: saldo yang diisi = saldo sekarang, catatan lama tidak ditambahkan lagi',()=>{
+ const tx=[T('a','income',7500000,'2026-12-01'),T('b','expense',2500000,'2026-12-05'),T('c','expense',900000,'2027-01-02')];
+ let a=app({tx},'',on(D));a.run('(openWal(null,"Bank"),1)');a.type('walbal','3000000');a.run('(FORMS.walform(),1)');
+ eq(a.run('[totalBalance(),db.tx.length,upcoming()]'),[3000000,3,-900000]);
+ a.run('(openWal(null,"Cash"),1)');a.type('walbal','200000');a.run('(FORMS.walform(),1)');eq(a.run('wallets().map(w=>balance(w.id))'),[3000000,200000]);
+ // dicatat sebagai transaksi: hanya selisihnya
+ a=app({tx},'',on(D));a.run('(openWal(null,"Bank"),1)');a.type('walbal','3000000');a.run('(walMode="tx",FORMS.walform(),1)');eq(a.run('[totalBalance(),db.tx.at(-1).type,db.tx.at(-1).amt]'),[3000000,'expense',2000000])});
+test('transaksi bertanggal depan baru memengaruhi saldo saat tanggalnya tiba',()=>{
+ const db={wallets:W(1000),tx:[T('a','expense',300,'2026-12-24')]};eq(app(db,'',on(D)).run('totalBalance()'),1000);eq(app(db,'',on('2026-12-24')).run('totalBalance()'),700)});
+test('terbaru dulu di hari yang sama; mengubah catatan tidak mengubah urutan',()=>{
+ const a=app({tx:['a','b','c'].map(i=>T(i,'expense',1000,D))},'',on(D));eq(a.run('Period.txs().map(t=>t.id)'),['c','b','a']);
+ a.run('(open_(db.tx[0]),FORMS.form(),1)');eq(a.run('Period.txs().map(t=>t.id)'),['c','b','a'])});
+test('daftar panjang bisa dimuat lagi',()=>{
+ const a=app({tx:Array.from({length:130},(_,i)=>T('t'+i,'expense',1000,D))},'',on(D)),n=()=>a.run('txRes().split("class=\\"row\\"").length-1');
+ eq(n(),100);eq(a.run('txRes().includes("30 belum tampil")'),true);a.run('(ACTS.txmore(),1)');eq(n(),130)});
+test('pembanding: bulan berjalan sampai tanggal yang sama, bulan lampau penuh, tahun kabisat tidak bergeser',()=>{
+ const cmp=(now,mode,s='')=>app({tx:[]},'',on(now,{ls:{'mizan-cmp':mode}})).run(`(${s||'1'},Period.cmpRange())`);
+ eq(cmp('2026-12-05','prev'),{from:'2026-11-01',to:'2026-11-05'});
+ eq(cmp('2026-03-30','prev'),{from:'2026-02-01',to:'2026-02-28'});
+ eq(cmp('2026-12-05','prev','Period.shift(-1)'),{from:'2026-10-01',to:'2026-10-31'});
+ eq(cmp('2029-01-10','yoy','Period.shift(-1)'),{from:'2027-12-01',to:'2027-12-31'});
+ eq(cmp('2029-01-31','yoy'),{from:'2028-01-01',to:'2028-01-31'});
+ eq(cmp('2026-12-05','yoy','Period.preset("ytd")'),{from:'2025-01-01',to:'2025-12-05'});
+ eq(app({tx:[]},'',on('2026-12-05',{ls:{'mizan-cmp':'prev'}})).run('Period.cmpRange(true)'),{from:'2026-11-01',to:'2026-11-30'})});
+test('gajian: gaji yang maju, mundur, atau belum masuk',()=>{
+ const pay=(now,tx)=>app({payday:25,tx},'',on(now)).run('(s=>[s.start,s.dates[0],s.dates.length,s.left])(paydayState(true))');
+ const nov=T('n','income',7500000,'2026-11-25'),dec=T('d','income',7500000,'2026-12-23'),e=T('e','expense',300000,'2026-12-24');
+ eq(pay('2026-12-26',[nov,dec,e]),['2026-12-23','2027-01-25',3,7200000]);   // maju, jadwal sudah lewat
+ eq(pay('2026-12-24',[nov,dec,e]),['2026-12-23','2027-01-25',3,7200000]);   // maju, jadwal belum lewat
+ eq(pay('2026-12-24',[nov,T('f','income',200000,'2026-12-22'),e]),['2026-11-25','2026-12-25',3,7400000]); // uang kecil bukan gaji
+ eq(pay('2026-12-29',[nov,{...dec,date:'2026-12-28'},{...e,date:'2026-12-28'}]),['2026-12-28','2027-01-25',3,7200000]); // mundur
+ eq(pay('2026-12-26',[nov]),['2026-12-25','2027-01-25',3,0])});
+test('anggaran vs saldo: memakai sisa yang belum terpakai, diam kalau dompet belum diisi',()=>{
+ const gap=(init,o={})=>app({wallets:W(init),tx:[T('e','expense',600000,'2026-12-10')],budgets:[{cat:'c0',from:'2026-12',amt:1000000}],...o},'',on(D)).run('budgetGap()');
+ eq(gap(900000),{plan:400000,have:300000,gap:100000});eq(gap(1000000),null);eq(gap(0),null);eq(gap(900000,{wallets:[]}),null);
+ eq(gap(900000,{budgets:[{cat:'c0',from:'2026-12',amt:1000000},{cat:'_all',from:'2026-12',amt:800000}]}),null)}); // batas total yang berlaku
+test('backup: data kosong tidak ditulis otomatis; setelah Lupa PIN memakai seri file baru',async()=>{
+ const out=[],cap={isNativePlatform:()=>true,nativePromise:async(p,m,x)=>{if(m=='writeBackup')out.push([x.name,JSON.parse(x.data).tx.length]);return{}}};
+ const a=app({tx:[T('a','expense',1000,D)]},'',on(D,{files:['keamanan'],cap,ls:{'mizan-backup':'{"uri":"u","auto":true}'}}));
+ const run=async m=>{a.run(`(Backup.run(${m}),1)`);await new Promise(r=>setTimeout(r,5))};
+ await run(false);eq(out,[[`mizan-auto-${D}.json`,1]]);
+ a.run('(prompt=()=>"HAPUS",syncReminders=()=>{},Inbox.wipe=()=>{},ACTS.lockforgot(),1)');eq(a.run('db.tx.length'),0);
+ await run(false);eq(out.length,1);
+ a.run('(db.tx.push({id:"z",type:"income",amt:5,date:today}),1)');await run(false);eq(out.length,2);eq(/^mizan-auto-2026-12-23-[a-z0-9]{1,12}\.json$/.test(out[1][0]),true)});
+test('SeaBank, Kopi Jago, Watsons: jenis, kategori, dompet, dan tidak dobel dengan tambahan manual',()=>{
+ const jago='com.jagocoffee.jago',wat='com.watsons.id.android',sea='id.co.bankbkemobile.digitalbank';
+ const a=app({wallets:[...W(0),{id:'j',name:'Jago',color:'#2563eb',init:0},{id:'s',name:'SeaBank',color:'#2563eb',init:0}],tx:[]},'',on(D,{files:['speech-parse','privasi','notif-bank'],ls:{'mizan-notif':JSON.stringify({on:true,pkgs:['com.bca'],custom:[wat,'com.lain.app'],labels:{[wat]:'Watson'}})}}));
+ const p=(pkg,title,text)=>a.run(`(({r,src})=>[src,r.type,r.amt,r.cat,r.wallet||null])(parseNotif(${JSON.stringify({pkg,title,text})}))`);
+ eq(p(jago,'Pembayaran berhasil','Total Rp18.000'),['Kopi Jago','expense',18000,'c0',null]);
+ eq(p(wat,'Pesanan kamu diterima','Total Rp120.000').slice(0,3),['Watsons','expense',120000]);
+ eq(p(wat,'Refund','Pengembalian dana Rp50.000 berhasil').slice(0,3),['Watsons','income',50000]);
+ eq(p(sea,'Transfer Masuk','Anda menerima Rp500.000 dari BUDI'),['SeaBank','income',500000,null,'s']);
+ a.run('(window.Capacitor={isNativePlatform:()=>true,nativePromise:async()=>({})},1)');
+ const html=a.run('Inbox.settingsHtml()');eq(html.split(wat).length-1,2);eq(html.includes(`checked data-act="napp" data-v="${wat}"`),true);eq(html.includes('com.lain.app'),true)});
+const S=(a,b,save=true)=>[{id:'w1',name:'Bank',color:'#2563eb',init:a},{id:'w2',name:'Tabungan',color:'#14b8a6',init:b,save}];
+test('dompet tabungan: transfer dan Nabung sama-sama dihitung menabung, total saldo tetap',()=>{
+ const a=app({wallets:S(5000000,0),goals:[{from:'2026-12',amt:1000000}],tx:[T('a','transfer',400000,D,{w:'w1',w2:'w2'}),T('b','save',600000,D,{w:'w1',w2:'w2'}),T('c','withdraw',100000,D,{w:'w1',w2:'w2'})]},'',on(D));
+ eq(a.run('[totalBalance(),spendable(),balance("w2"),savingsTotal(),netSaved(db.tx),agg({from:today,to:today}).b[0].sv]'),[5000000,4100000,900000,900000,900000,900000])});
+test('tabungan tanpa dompet tetap seperti dulu, dan bisa dihubungkan tanpa mengubah saldo',()=>{
+ const a=app({wallets:S(5000000,1500000,false),tx:[T('b','save',1500000,D,{w:'w1'})]},'',on(D));
+ eq(a.run('[totalBalance(),savingsTotal()]'),[5000000,1500000]);
+ a.run('(openWal(wal("w2")),$("#walsave").checked=true,FORMS.walform(),1)');eq(a.run('[balance("w1"),balance("w2"),savingsTotal(),db.tx[0].w2]'),[3500000,1500000,1500000,'w2'])});
+const save=(a,type,amt,x={})=>{a.run(`(open_(null,"${type}"),$("#dlg").open=true,1)`);a.get('#amt').value=String(amt);for(const k in x)a.get('#'+k).value=x[k];a.run('(FORMS.form(),1)');return a.get('#err').textContent};
+test('penarikan tidak bisa melebihi tabungan yang tercatat',()=>{
+ let a=app({wallets:W(0),tx:[T('b','save',500000,D,{w:'w1'})]},'',on(D));eq(save(a,'withdraw',2000000).includes('hanya Rp500.000'),true);eq(a.run('db.tx.length'),1);
+ save(a,'withdraw',500000);eq(a.run('[db.tx.length,savingsTotal()]'),[2,0]);
+ a=app({wallets:S(0,300000),tx:[]},'',on(D));eq(save(a,'withdraw',400000,{wal:'w1'}).includes('di Tabungan hanya Rp300.000'),true)});
+const loan={id:'b1',name:'Motor',kind:'loan',amt:900000,cat:'c0',every:'month',due:'2026-12-20',n:12,remind:3};
+test('cicilan sebagian belum lunas sampai jumlahnya cukup; catatan lama tanpa tanda tetap lunas',()=>{
+ const st=tx=>app({bills:[loan],tx},'',on(D)).run('(s=>[s.next,s.done,s.rest,s.partSum])(bState(db.bills[0]))'),p=(id,amt)=>T(id,'expense',amt,D,{bid:'b1',due:'2026-12-20',part:true});
+ eq(st([p('x',100000)]),['2026-12-20',0,800000,100000]);eq(st([p('x',100000),p('y',800000)]),['2027-01-20',1,900000,0]);
+ eq(st([T('z','expense',100000,D,{bid:'b1',due:'2026-12-20'})]),['2027-01-20',1,900000,0]);
+ const a=app({bills:[loan],tx:[]},'',on(D));a.run('(ACTS.billpay({dataset:{id:"b1"}}),1)');a.get('#payamt').value='100000';a.run('(FORMS.payform(),1)');eq(a.run('[db.tx[0].part,bState(db.bills[0]).rest]'),[true,800000]);
+ a.run('(ACTS.billpay({dataset:{id:"b1"}}),1)');eq(a.get('#payamt').value,'800.000');a.run('(FORMS.payform(),1)');eq(a.run('[bState(db.bills[0]).done,bState(db.bills[0]).next]'),[1,'2027-01-20'])});
+test('batas harian: memberi peringatan, tagihan dan berulang bulanan tidak dihitung',()=>{
+ const x=T('n','expense',150000,D),a=app({daylimit:100000,rec:[{id:'r',name:'Kos',type:'expense',amt:1,every:'month',cat:'c0'}],tx:[T('k','expense',1200000,D,{bid:'b'}),T('m','expense',300000,D,{rid:'r'}),x]},'',on(D));
+ eq(a.run('limitSpent(today)'),150000);eq(a.run('dayWarn(db.tx[2])'),{level:2,text:'Batas harian terlewati Rp50.000'});eq(a.run('dayWarn(db.tx[0])'),null);
+ eq(a.run('dayWarn(db.tx[2],{...db.tx[2],amt:140000})'),null)});   // sudah lewat sebelum diubah
+test('peringatan dompet minus dan edit yang melewati anggaran',()=>{
+ const a=app({wallets:[...W(5000000),{id:'c',name:'Cash',color:'#2563eb',init:100000}],budgets:[{cat:'c0',from:'2026-12',amt:1000000}],tx:[T('t','transfer',5000000,D,{w:'c',w2:'w1'}),T('e','expense',2000000,D,{w:'w1'})]},'',on(D));
+ eq(a.run('walletWarn(db.tx[0]).text'),'Saldo Cash jadi -Rp4.900.000');eq(a.run('spendWarn(db.tx[1],{...db.tx[1],amt:50000}).text'),'Anggaran Makan terlewati Rp1.000.000');eq(a.run('spendWarn(db.tx[1],{...db.tx[1],amt:1500000})'),null)});
+test('catatan ganda: tagihan, berulang, transfer sendiri, dan catatan yang sama',()=>{
+ const two=[...W(0),{id:'g',name:'GoPay',color:'#2563eb',init:0}],yes='(confirm=()=>true,1)',no='(confirm=()=>false,1)';
+ let a=app({bills:[{...loan,kind:'bill',n:undefined,amt:350000}],tx:[]},'',on(D));save(a,'expense',350000,{cat:'c0'});eq(a.run('[db.tx[0].bid,db.tx[0].due,bState(db.bills[0]).next]'),['b1','2026-12-20','2027-01-20']);
+ const rec=[{id:'r1',name:'Wifi',type:'expense',amt:275000,every:'month',day:23,cat:'c0',auto:true,last:'2026-12-22'}];
+ a=app({rec,tx:[T('m','expense',275000,'2026-12-22')]},'',on(D));a.run('(autoRun(),1)');eq(a.run('[db.tx.length,db.tx[0].rid,db.tx[0].occ]'),[1,'r1',D]);
+ a=app({rec,tx:[]},'',on(D));a.run(no);save(a,'expense',275000,{cat:'c0'});a.run('(autoRun(),1)');eq(a.run('[db.tx.length,db.tx[0].solo]'),[2,true]);
+ a=app({wallets:two,tx:[T('o','expense',500000,D,{w:'w1'})]},'',on(D));a.run(yes);save(a,'income',500000,{wal:'g'});eq(a.run('db.tx.map(t=>[t.type,t.w,t.w2])'),[['transfer','w1','g']]);
+ a=app({tx:[T('o','expense',20000,D)]},'',on(D));a.run(no);save(a,'expense',20000,{cat:'c0'});eq(a.run('db.tx.length'),1);a.run(yes);save(a,'expense',20000,{cat:'c0'});eq(a.run('db.tx.length'),2)});
+test('catatan baru bertanggal hari ini walau sedang melihat bulan lain',()=>{const a=app({tx:[]},'',on(D));a.run('(Period.shift(-1),open_(null),1)');eq(a.get('#date').value,D)});
+test('halaman kebijakan privasi untuk Play Store sama dengan yang di aplikasi (npm run privasi)',()=>{
+ eq(require('node:fs').readFileSync(require('node:path').join(__dirname,'../play-store/privacy-policy.html'),'utf8'),require('../www/privasi.js').halaman())});

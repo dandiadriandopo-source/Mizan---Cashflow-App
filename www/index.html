@@ -67,6 +67,7 @@
     <div class="chips" id="amtchips"></div>
     <label id="catwrap">Kategori<input type="search" id="catq2" placeholder="Cari kategori..." hidden><select id="cat"></select></label>
     <label id="walwrap" hidden>Dompet<select id="wal"></select></label>
+    <label id="savwrap" hidden>Disimpan ke<select id="sav"></select></label>
     <label>Tanggal<input type="date" id="date" required></label>
     <label>Catatan (opsional)<input id="note" maxlength="100" placeholder="Misal: makan siang"></label>
     <label>Tag (opsional, pisahkan koma)<input id="tags" data-tags maxlength="120" placeholder="Misal: kantor, liburan" autocomplete="off" autocapitalize="none"></label>
@@ -121,6 +122,7 @@
     <div class="h"><h2 id="paytitle"></h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
     <p class="muted" id="payinfo" style="margin:0"></p>
     <label>Nominal (Rp)<input id="payamt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <div id="paymodebox" hidden><div class="seg full" id="paymode" style="margin-top:10px"></div><p class="muted" id="payhint"></p></div>
     <label>Tanggal bayar<input type="date" id="paydate" required></label>
     <label id="paywalwrap" hidden>Dompet<select id="paywal"></select></label>
     <p class="err" id="payerr" role="alert"></p>
@@ -161,6 +163,7 @@
     <label>Nama dompet<input id="walname" maxlength="30" placeholder="Misal: Cash, BCA, GoPay" required></label>
     <label id="walballbl">Saldo awal<input id="walbal" class="money" inputmode="numeric" placeholder="0"></label>
     <div id="walmodebox" hidden><div class="seg full" id="walmode"></div><p class="muted" id="walmodehint"></p></div>
+    <label class="chk" style="margin-top:14px"><input type="checkbox" id="walsave"><span>Dompet tabungan<small>Transfer ke dompet ini dihitung menabung, dan saldonya masuk Total tabungan.</small></span></label>
     <label>Warna<input type="color" id="walcolor"></label>
     <label>Nama lain untuk input suara (opsional, pisahkan koma)<input id="walkw" maxlength="60" placeholder="Misal: tunai, kas"></label>
     <p class="err" id="walerr" role="alert"></p>
@@ -223,6 +226,7 @@
 <script src="periode.js"></script>
 <script src="grafik.js"></script>
 <script src="dompet.js"></script>
+<script src="privasi.js"></script>
 <script src="notif-bank.js"></script>
 <script src="tagihan.js"></script>
 <script src="peringatan.js"></script>

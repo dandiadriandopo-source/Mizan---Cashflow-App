@@ -25,7 +25,10 @@ function pendingCard(){if(month!=today.slice(0,7))return'';const p=pendingRec();
  return card('Belum dicatat',p.map(r=>recRow(r,false)).join(''),'<button class="soft sm" data-view="rec">Kelola</button>','wide')}
 function recNow(id){const r=recs().find(x=>x.id==id);if(!r)return;
  if(recDone(r)&&!confirm(`"${r.name}" sudah dicatat ${PER[r.every]}. Catat lagi?`))return;
+ const twin=recTwin(r,today);
+ if(twin&&confirm(`Sudah ada catatan yang sama:\n${txLine(twin)}\n\nPakai catatan itu untuk “${r.name}”? Batal: buat catatan baru.`)){putTx({...twin,rid:r.id,occ:today});persist();const q=$('#quick');if(q.open)q.close();render();return toast('Catatan yang ada dipakai',()=>{putTx(twin);persist();render()},'ok')}
  const t={id:uid(),type:r.type,amt:r.amt,date:today,note:r.name.slice(0,100),rid:r.id};if(r.type=='expense')t.cat=r.cat;if(r.w&&wal(r.w))t.w=r.w;if(r.tags?.length)t.tags=[...r.tags];
+ linkSave(t);if(t.type=='withdraw'&&t.amt>saveLeft(t))return toast(`Tabungan yang tercatat hanya ${rp(Math.max(0,saveLeft(t)))}`,null,'warn');
  db.tx.push(t);persist();const q=$('#quick');if(q.open)q.close();month=today.slice(0,7);render();
  const w=spendWarn(t);toast(`Tercatat: ${r.name} ${rp(r.amt)}${w?' · '+w.text:''}`,()=>{db.tx=db.tx.filter(x=>x.id!=t.id);persist();render()},w?(w.level==2?'bad':'warn'):'ok')}
 function openQuick(){const l=[...recs()].sort((a,b)=>recDone(a)-recDone(b));
@@ -62,7 +65,7 @@ FORMS.recform=()=>{const name=$('#rname').value.trim(),amt=+$('#ramt').value.rep
 /* ===== Target tabungan per bulan ===== */
 const goalList=()=>[...(db.goals||[])].sort((a,b)=>a.from.localeCompare(b.from));
 function goalFor(m){let g=null;for(const x of goalList())if(x.from<=m)g=x;return g&&g.amt>0?g.amt:null}
-const netSave=m=>db.tx.reduce((s,t)=>t.date.startsWith(m)?s+(t.type=='save'?t.amt:t.type=='withdraw'?-t.amt:0):s,0);
+const netSave=m=>db.tx.reduce((s,t)=>t.date.startsWith(m)?s+saveOf(t):s,0);
 function goalStatus(m){const tg=goalFor(m);if(!tg)return null;const net=netSave(m),gap=tg-net,cur=today.slice(0,7);
  return{tg,net,gap,st:m>cur?'future':net>=tg?'ok':m<cur?'miss':'on'}}
 function goalText(g,m){
@@ -80,10 +83,10 @@ function goalCard(compact){const g=goalStatus(month);
 function goalHistory(){const out=[];let d=new Date(+month.slice(0,4),+month.slice(5)-1,1);
  for(let i=0;i<6;i++){const m=`${d.getFullYear()}-${p2(d.getMonth()+1)}`,g=goalStatus(m);if(g&&g.st!='future'){const x=goalText(g,m);out.push(`<div class="row"><div class="d"><b>${monthLabel(m)}</b><span>${rp(g.net)} dari ${rp(g.tg)}</span></div><span class="a ${x.c}">${g.st=='ok'?'Tercapai':g.st=='miss'?'Meleset '+rp(g.gap):'Berjalan'}</span></div>`)}d.setMonth(d.getMonth()-1)}
  return out.length?card('Riwayat target (6 bulan sampai '+monthLabel(month)+')',out.join(''),'','wide'):''}
-function saveView(){const all=sum(db.tx,'save')-sum(db.tx,'withdraw'),l=inMonth().filter(t=>t.type=='save'||t.type=='withdraw');
- return`<div class="grid"><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="c hero"><small>Total tabungan (semua bulan)</small><b class="n">${rp(all)}</b></div><div class="c"><small>Nabung bersih bulan ini</small><b class="n">${rp(sum(l,'save')-sum(l,'withdraw'))}</b></div></div>
+function saveView(){const all=savingsTotal(),l=inMonth().filter(t=>saveOf(t));
+ return`<div class="grid"><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="c hero"><small>Total tabungan (semua bulan)</small><b class="n">${rp(all)}</b></div><div class="c"><small>Nabung bersih bulan ini</small><b class="n">${rp(netSaved(l))}</b></div></div>
  ${goalCard(false)}${goalHistory()}
- ${card('Riwayat tabungan bulan ini',rows(l),'<div class="acts"><button class="soft" data-add="withdraw">Tarik</button><button class="add" data-add="save">+ Nabung</button></div>','wide')}</div>`}
+ ${card('Riwayat tabungan bulan ini',rows(l)+(wallets().length&&!saveWallets().length?'<p class="muted" style="margin:12px 0 0">Punya rekening khusus tabungan? Tandai sebagai <b>Dompet tabungan</b> di menu Dompet, supaya transfer ke sana dihitung menabung.</p>':''),'<div class="acts"><button class="soft" data-add="withdraw">Tarik</button><button class="add" data-add="save">+ Nabung</button></div>','wide')}</div>`}
 ACTS.goal=()=>{const cur=goalFor(month);$('#goalamt').value=cur?cur.toLocaleString('id-ID'):'';$('#goalerr').textContent='';
  $('#goalhint').textContent=`Berlaku mulai ${monthLabel(month)} dan seterusnya. Bulan sebelumnya tidak berubah.`;$('#goalclear').hidden=!cur;$('#goaldlg').showModal()};
 FORMS.goalform=()=>{const amt=+$('#goalamt').value.replace(/\D/g,'');if(!amt)return $('#goalerr').textContent='Isi nominal target lebih dari 0.';
@@ -151,7 +154,7 @@ document.addEventListener('change',e=>{if(e.target.id=='nsound')ACTS.nplay()});
 /* ===== Setelan ===== */
 const menuRow=(ic,label,attr)=>`<button class="mrow" ${attr}><i class="ic">${svg(ICON[ic])}</i><span>${label}</span><i class="chev">${svg(ICON.chev)}</i></button>`;
 function prefView(){const t=themePref(),r=db.rem||[],n=notif(),fs=getFs();return`<div class="stack">
- ${card('Kelola',menuRow('tag','Kategori dan kata kunci','data-view="set"')+menuRow('wallet','Dompet & saldo','data-view="wal"')+menuRow('inbox',`Usulan dari notifikasi${Inbox.count()?' ('+Inbox.count()+')':''}`,'data-view="inbox"')+menuRow('budget','Anggaran per kategori','data-view="bud"')+menuRow('bill','Tagihan & cicilan','data-view="bill"')+menuRow('rec','Transaksi berulang','data-view="rec"')+menuRow('bell',`Peringatan pengeluaran${Alerts.count()?' ('+Alerts.count()+')':''}`,'data-view="alert"')+menuRow('info','Tentang aplikasi','data-view="about"'))}
+ ${card('Kelola',menuRow('tag','Kategori dan kata kunci','data-view="set"')+menuRow('wallet','Dompet & saldo','data-view="wal"')+menuRow('inbox',`Usulan dari notifikasi${Inbox.count()?' ('+Inbox.count()+')':''}`,'data-view="inbox"')+menuRow('budget','Anggaran per kategori','data-view="bud"')+menuRow('bill','Tagihan & cicilan','data-view="bill"')+menuRow('rec','Transaksi berulang','data-view="rec"')+menuRow('bell',`Peringatan pengeluaran${Alerts.count()?' ('+Alerts.count()+')':''}`,'data-view="alert"')+menuRow('lock','Kebijakan privasi','data-view="priv"')+menuRow('info','Tentang aplikasi','data-view="about"'))}
  ${card('Tampilan',`<div class="seg theme">${[['system','Ikut HP'],['light','Terang'],['dark','Gelap']].map(([k,v])=>`<button data-act="theme" data-v="${k}" class="${t==k?'on':''}">${v}</button>`).join('')}</div>`)}
  ${card('Ukuran tulisan',`<div class="fsrow"><span class="muted">A</span><input type="range" id="fs" min="80" max="160" step="5" value="${Math.round(fs*100)}" aria-label="Ukuran tulisan"><span style="font-size:1.4em" class="muted">A</span></div>
   <div class="seg" style="margin-top:10px">${[[.9,'Kecil'],[1,'Normal'],[1.15,'Besar'],[1.3,'Sangat besar']].map(([v,l])=>`<button data-act="fs" data-v="${v}" class="${Math.abs(fs-v)<.01?'on':''}">${l}</button>`).join('')}</div>
@@ -177,7 +180,7 @@ window.__mizanBack=()=>{
  const ds=[...document.querySelectorAll('dialog[open]')];
  if(ds.length){const d=ds[ds.length-1];if(d.id=='busy')$('#cancel').click();else d.close();return true}
  if($('#fabmenu').classList.contains('on')){closeFab();return true}
- if(['set','rec','bill','alert','about','bud','wal'].includes(view)){view='pref';render();return true}
+ if(['set','rec','bill','alert','about','priv','bud','wal'].includes(view)){view='pref';render();return true}
  if(view=='inbox'){view='home';render();return true}
  if(view!='home'){view='home';render();return true}
  return false};

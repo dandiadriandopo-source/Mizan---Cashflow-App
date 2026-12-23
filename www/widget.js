@@ -15,20 +15,20 @@ const Auto=(()=>{
  const madeOn=t=>{const ms=parseInt(String(t.id).slice(0,8),36);return ms>1577836800000&&ms<Date.now()+864e5?dstr(new Date(ms)):''};
  const noted=day=>db.tx.some(t=>!t.auto&&(t.date==day||madeOn(t)==day));
  function state(){
-  const c=cfg(),day=todayStr(),show=showAmt(),m=day.slice(0,7),next=Period.shiftMonth(m,1),spent=daySpent(day);
+  const c=cfg(),day=todayStr(),show=showAmt(),m=day.slice(0,7),next=Period.shiftMonth(m,1),spent=daySpent(day),lim=limitSpent(day);
   return{day,hide:!show,remind:c.remind,remindAt:c.time,suggest:c.suggest,notedOn:noted(day)?day:'',
    theme:themePref(),months:{[m]:monthState(m,show),[next]:monthState(next,show)},
    ...(show?{dayOut:spent,...(wallets().length?{balance:totalBalance()}:{})}:{}),hasWallet:wallets().length>0,
-   limit:db.daylimit?{...money_(show,{cap:db.daylimit,used:spent}),pct:pct(spent,db.daylimit)}:null,
+   limit:db.daylimit?{...money_(show,{cap:db.daylimit,used:lim}),pct:pct(lim,db.daylimit)}:null,
    payday:paydayState(show),
-   bills:billSorted().filter(x=>!x.s.closed).slice(0,5).map(({b,s})=>({name:b.name,due:s.next,late:s.late.length,...money_(show,{amt:b.amt})})),
+   bills:billSorted().filter(x=>!x.s.closed).slice(0,5).map(({b,s})=>({name:b.name,due:s.next,late:s.late.length,...money_(show,{amt:s.rest})})),
    ...Inbox.forWidget(MAX,show)};
  }
  const pct=(a,b)=>Math.max(0,Math.round(a/b*100));
  const money_=(show,o)=>show?o:{};   // nominal disembunyikan = tidak dikirim ke native; persentase tetap boleh
  // Bulan depan ikut dikirim (anggaran & target yang berlaku) supaya widget tetap benar saat bulan berganti sebelum Mizan dibuka.
  function monthState(m,show){
-  const r=Period.monthRange(m),l=flowTx(r),inc=sumT(l,'income'),exp=sumT(l,'expense'),sv=sumT(l,'save')-sumT(l,'withdraw');
+  const r=Period.monthRange(m),l=flowTx(r),inc=sumT(l,'income'),exp=sumT(l,'expense'),sv=netSaved(db.tx.filter(t=>Period.inR(t,r)));
   // tanpa anggaran total: jumlahkan anggaran per kategori
   const t=budStat('_all',m),k=t?[t]:db.cats.map(c=>budStat(c.id,m)).filter(Boolean),b=sum_(k,'b'),sp=sum_(k,'sp'),g=goalStatus(m);
   const weeks=[];agg(r).b.forEach((d,i)=>{const w=weeks[Math.min(4,Math.floor(i/7))]||(weeks[Math.min(4,Math.floor(i/7))]=[0,0]);w[0]+=d.inc;w[1]+=d.exp});

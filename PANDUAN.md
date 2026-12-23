@@ -24,7 +24,7 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 5. Siapkan:
    - Ikon 512x512: sudah ada di `play-store/icon-512.png`
    - Feature graphic 1024x500 dan minimal 2 screenshot HP
-   - URL privacy policy: isi email kamu di `play-store/privacy-policy.html`, lalu online-kan (GitHub Pages atau Netlify)
+   - URL privacy policy: `play-store/privacy-policy.html` (isinya dari `www/privasi.js`, buat ulang dengan `npm run privasi`), online-kan (GitHub Pages atau Netlify)
    - Isi form Data safety, content rating, dan deklarasi fitur finansial di Play Console sesuai kondisi aplikasi
 6. Setiap kirim update, naikkan `versionCode` di `android/app/build.gradle`.
 

@@ -48,6 +48,7 @@ public class MizanNotifService extends NotificationListenerService {
             String everything = TextUtils.join(" ", MizanText.nonEmpty(t, e.getCharSequence(Notification.EXTRA_TITLE_BIG), big, small,
                 e.getCharSequence(Notification.EXTRA_SUB_TEXT), e.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)));
             if (!MizanText.hasMoney(title + " " + text) || MizanText.isSecret(everything)) return;
+            if (MizanText.isShopNoise(pkg, title + ". " + text)) return;
             if (title.length() > 200) title = title.substring(0, 200);
             if (text.length() > 600) text = text.substring(0, 600);
             JSONObject item = MizanNotifStore.append(getApplicationContext(), pkg, title, text, sbn.getPostTime());
