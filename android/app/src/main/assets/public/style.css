@@ -398,3 +398,23 @@ button[disabled]{opacity:.45;pointer-events:none}
 .chips2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chips2 .chipw{margin-top:0}
 #walmodebox{margin-top:10px}
 #infodlg .h{margin-bottom:8px}
+
+/* ===== Tagihan, tag, peringatan pengeluaran ===== */
+.tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.row .d .tgs{white-space:normal;overflow:visible}
+.row .tg,.tg{border:0;min-width:0;height:auto;padding:2px 8px;border-radius:99px;background:var(--hover);color:var(--link);font-size:calc(11px*var(--fs));font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.row:has(.tgs){border-radius:21px}
+.tagbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 10px}.tagbar::-webkit-scrollbar{display:none}
+.tagbar .chip{flex:none;background:var(--p);color:var(--t)}.tagbar .chip.on{background:var(--k);color:var(--on)}
+.tagsug{margin:8px 0 0}.tagsug:empty{display:none}
+.duel{margin-top:8px}
+.bacts{margin-top:10px;align-items:center}
+.inline.two>label{flex:1;min-width:0}
+.arow{display:flex;align-items:center;gap:11px;background:var(--p);border-radius:19px;padding:10px 8px 10px 12px;margin-top:8px}
+.arow .ti{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;flex:none;background:#f59e0b26;color:#b45309;font-style:normal}
+.arow.bad .ti{background:#e8747c26;color:var(--red)}
+[data-theme=dark] .arow .ti,[data-theme=dark] .gl .warn{color:#fbbf24}[data-theme=dark] .arow.bad .ti{color:var(--red)}
+.arow .ti svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ago{flex:1;min-width:0;display:grid;border:0;background:none;text-align:left;padding:0;color:var(--t)}
+.ago b{font-weight:600}.ago span{color:var(--m);font-size:calc(11px*var(--fs))}
+.ax{border:0;background:none;width:40px;height:40px;border-radius:50%;flex:none;color:var(--m)}

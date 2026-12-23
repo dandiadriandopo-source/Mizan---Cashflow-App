@@ -69,6 +69,8 @@
     <label id="walwrap" hidden>Dompet<select id="wal"></select></label>
     <label>Tanggal<input type="date" id="date" required></label>
     <label>Catatan (opsional)<input id="note" maxlength="100" placeholder="Misal: makan siang"></label>
+    <label>Tag (opsional, pisahkan koma)<input id="tags" data-tags maxlength="120" placeholder="Misal: kantor, liburan" autocomplete="off" autocapitalize="none"></label>
+    <div class="chips tagsug" id="tagssug"></div>
     <p class="err" id="err" role="alert"></p>
     <button class="primary">Simpan</button>
   </form>
@@ -85,9 +87,45 @@
     <label id="rcatwrap">Kategori<select id="rcat"></select></label>
     <label>Berulang<div class="seg" id="revery"></div></label>
     <label id="rwalwrap" hidden>Dompet<select id="rwal"></select></label>
-    <label id="rdaywrap">Tanggal tiap bulan (opsional)<input id="rday" type="number" inputmode="numeric" min="1" max="31" placeholder="Misal: 5"></label>
+    <label id="rdaywrap">Tanggal tiap bulan<input id="rday" type="number" inputmode="numeric" min="1" max="31" placeholder="Misal: 5"></label>
+    <label id="rdowwrap" hidden>Hari<select id="rdow"></select></label>
+    <label class="chk"><input type="checkbox" id="rauto"><span>Catat otomatis sesuai jadwal<small>Masuk sendiri saat Mizan dibuka. Jadwal yang terlewat ikut dicatat dengan tanggal aslinya.</small></span></label>
+    <label>Tag (opsional, pisahkan koma)<input id="rtags" data-tags maxlength="120" placeholder="Misal: kantor, liburan" autocomplete="off" autocapitalize="none"></label>
+    <div class="chips tagsug" id="rtagssug"></div>
     <p class="err" id="rerr" role="alert"></p>
     <button class="primary">Simpan</button>
+  </form>
+</dialog>
+
+<dialog id="billdlg">
+  <form id="billform">
+    <div class="h"><h2 id="btitle"></h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <div class="seg full" id="bkind"></div>
+    <label>Nama<input id="bname" maxlength="60" placeholder="Misal: Listrik, cicilan motor" required></label>
+    <label>Nominal sekali bayar (Rp)<input id="bamt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <label>Kategori<select id="bcat"></select></label>
+    <label>Berulang<div class="seg" id="bevery"></div></label>
+    <label>Jatuh tempo berikutnya<input type="date" id="bdue"></label>
+    <div id="bloan" hidden><div class="inline two"><label>Jumlah cicilan (kali)<input id="bn" type="number" inputmode="numeric" min="1" max="600" placeholder="12"></label><label>Sudah dibayar (kali)<input id="bpaid" type="number" inputmode="numeric" min="0" max="600" placeholder="0"></label></div></div>
+    <label id="bwalwrap" hidden>Dompet<select id="bwal"></select></label>
+    <label>Ingatkan<select id="bremind"><option value="-1">Tidak usah</option><option value="0">Hari jatuh tempo</option><option value="1">1 hari sebelumnya</option><option value="3">3 hari sebelumnya</option><option value="7">7 hari sebelumnya</option></select></label>
+    <label>Tag (opsional, pisahkan koma)<input id="btags" data-tags maxlength="120" placeholder="Misal: kantor, liburan" autocomplete="off" autocapitalize="none"></label>
+    <div class="chips tagsug" id="btagssug"></div>
+    <p class="err" id="berr" role="alert"></p>
+    <button class="primary">Simpan</button>
+  </form>
+</dialog>
+
+<dialog id="paydlg">
+  <form id="payform">
+    <div class="h"><h2 id="paytitle"></h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <p class="muted" id="payinfo" style="margin:0"></p>
+    <label>Nominal (Rp)<input id="payamt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <label>Tanggal bayar<input type="date" id="paydate" required></label>
+    <label id="paywalwrap" hidden>Dompet<select id="paywal"></select></label>
+    <p class="err" id="payerr" role="alert"></p>
+    <button class="primary">Catat pembayaran</button>
+    <button type="button" class="soft" data-act="payskip" style="width:100%;margin-top:8px">Sudah tercatat, tandai lunas saja</button>
   </form>
 </dialog>
 
@@ -176,6 +214,7 @@
 <dialog id="busy"><div class="spin"></div><b>Membaca bukti bayar...</b><p class="muted">Diproses di perangkatmu, gambar tidak dikirim ke mana pun.</p><button class="soft" id="cancel">Batal, isi manual</button></dialog>
 <script src="scan.js"></script>
 <script src="speech-parse.js"></script>
+<script src="jadwal.js"></script>
 <script src="app.js"></script>
 <script src="voice.js"></script>
 <script src="anggaran.js"></script>
@@ -184,6 +223,8 @@
 <script src="grafik.js"></script>
 <script src="dompet.js"></script>
 <script src="notif-bank.js"></script>
+<script src="tagihan.js"></script>
+<script src="peringatan.js"></script>
 <script src="fitur.js"></script>
 </body>
 </html>

@@ -64,3 +64,9 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 - Tekan lama layar utama HP > Widget > Mizan > "Catat suara", lalu tempelkan. Atau tekan lama ikon Mizan dan pilih "Catat suara".
 - Satu ketukan membuka Mizan dan langsung mendengarkan. Kalau kunci PIN/sidik jari aktif, masukkan dulu, setelah itu mic otomatis menyala. Android tidak mengizinkan widget merekam sendiri, jadi aplikasinya tetap terbuka sebentar untuk kamu cek dan simpan hasilnya.
 - Saldo dompet vs cash flow: mengisi saldo dompet = saldo awal (tidak dihitung pemasukan). Pilih "Catat pemasukan" kalau uang itu memang penghasilan bulan ini.
+
+## I. Tagihan, berulang otomatis, tag, peringatan pengeluaran
+- **Tagihan & cicilan**: Setelan > Tagihan & cicilan > Tambah. Tekan Bayar untuk mencatat pengeluarannya; nominal boleh diubah saat membayar. Kalau pembayarannya sudah tercatat (misal dari usulan notifikasi), pilih "Sudah tercatat, tandai lunas saja" supaya tidak dobel. Menghapus transaksi pembayaran membuat tagihannya kembali belum dibayar.
+- **Berulang otomatis**: Setelan > Transaksi berulang > ✎ > Catat otomatis sesuai jadwal (harian, mingguan, bulanan). Dicatat saat Mizan dibuka; jadwal yang terlewat ikut masuk dengan tanggal aslinya. Transaksi berulang lama tetap manual sampai kamu menyalakannya.
+- **Tag**: isi di form catat, pisahkan dengan koma. Ketuk tag di tab Transaksi untuk menyaring, atau cari `#kantor`.
+- **Peringatan pengeluaran**: muncul di Dashboard, pengaturannya di Setelan > Peringatan pengeluaran. Kenaikan membandingkan tanggal yang sama di bulan lalu, dengan jumlah hari yang sama. Dihitung di HP, tanpa internet.

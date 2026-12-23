@@ -14,6 +14,12 @@ Konteks:
 - Desain: #2563eb, background #f4f5f8, kartu putih radius 19px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
+Tagihan, berulang otomatis, tag, peringatan (setelah v1.5.1):
+- [x] `www/jadwal.js` = objek `Jadwal`, murni fungsi (tanggal jadwal, status tagihan, tag, analisis), tes: `npm test`. `www/tagihan.js` = tagihan/cicilan, `autoRun()`, tag, notifikasi `syncPlan()`. `www/peringatan.js` = objek `Alerts`.
+- [x] Field baru, semua opsional: `bills?:[{id,name,kind:'bill'|'loan',amt,cat,w?,every:'once'|'week'|'month'|'year',due,n?,paid0?,skip?,remind,tags?}]`, `alerts?:{off?,push?,pct?}`, `rec[].auto/last/dow/tags` (every juga bisa 'week'), `tx.tags/occ/auto/bid/due`. Data lama tidak ditulis ulang saat dibuka. Lunas/belum dihitung dari transaksi ber-`bid`+`due`, jangan disimpan terpisah.
+- [x] `persist()` memancarkan event `mizan-changed`. LocalNotifications id 5000-5899 = tagihan, 5900 = ringkasan peringatan.
+- [ ] BELUM dites di HP: notifikasi tagihan (09.00) dan ringkasan peringatan (19.00).
+
 Status v1.5.1 (versionCode 9):
 - [x] Perbaikan nominal notifikasi: `notifAmounts()` (speech-parse.js) hanya mengambil angka berawalan Rp/IDR; saldo akhir ("saldo Rp..", "sisa saldo"), biaya admin, nomor rekening/referensi tidak pernah jadi nominal; "transfer saldo senilai Rp600.000" tetap dikenali sebagai nominal. Regex `\brp\b` salah untuk "Rp600" (p dan angka sama-sama karakter kata): pakai `rp(?![a-z])`.
 - [x] Saldo dompet vs cash flow: form dompet menanyakan "Saldo awal / Koreksi saldo" (hanya saldo dompet berubah) vs "Catat pemasukan/pengeluaran" (membuat transaksi, mengubah cash flow). Dashboard: kartu utama = "Total saldo" bila ada dompet (chip: Arus kas periode, Nabung bersih), kalau belum ada dompet = "Arus kas <periode>"; tombol ⓘ menjelaskan.
