@@ -16,12 +16,13 @@ function parseNotif(n){
  const src=(APPS.find(a=>a[0]==n.pkg)||[])[1]||lbl[n.pkg]||(n.pkg||'').split('.').pop().replace(/^./,c=>c.toUpperCase())||'Notifikasi';
  const title=(n.title||'').replace(/\s+/g,' ').trim(),full=`${title}. ${n.text||''}`.replace(/\s+/g,' ');
  const date=dstr(new Date(n.at||Date.now()));
- // 1) NOMINAL: hanya angka berawalan Rp/IDR; saldo akhir, biaya admin, nomor rekening & referensi tidak pernah jadi nominal
+ // 1) NOMINAL: angka berawalan Rp/IDR, atau "sebesar 40.940" (BARE_AMT); saldo akhir, biaya admin, nomor rekening & referensi tidak pernah jadi nominal
  const A=notifAmounts(full);
  // 2) teks bersih (tanpa nominal, saldo, nomor referensi/rekening) untuk jenis, kategori, dan keterangan
  const clean=full
   .replace(/(?:sisa\s+)?saldo(?!\s+(?:senilai|sebesar|sejumlah|nominal))(?:\s+[\w'’]+){0,3}\s*[:\-=]?\s*(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*/gi,' ')
   .replace(/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*/gi,' ')
+  .replace(BARE_AMT,' ')
   .replace(/\b(?:ref(?:erensi)?|no\.?\s*ref|nomor|no|id|trx|rek(?:ening)?|kartu|va)\b\.?\s*(?:number|no\.?|num|id)?\s*[:#]?\s*[A-Za-z0-9\-_.*]{3,}/gi,' ')
   .replace(/\b\S*\d{5,}\S*\b/g,' ').replace(/\bterima\s?kasih\b/gi,' ').replace(/\s+/g,' ').trim();
  const r=parseSpeech(clean,db.cats,date,findCategory,[]);
@@ -44,7 +45,7 @@ function parseNotif(n){
  const useTitle=title.length>=4&&title.length<=40&&/(transfer|pembayaran|pembelian|top.?up|dana|tarik|setor|belanja|bayar|debit|kredit)/i.test(title);
  let base=useTitle?title:(r.note||'');
  base=base.replace(/\b(berhasil|sukses)\b/gi,'').replace(/\s+/g,' ').trim();
- const cp=full.match(/\b(dari|ke|kepada|oleh)\s+([A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*){0,3})/);
+ const cp=full.match(/\b(dari|ke|kepada|oleh|untuk)\s+(?!Anda\b|Kamu\b)([A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*){0,3})/);
  if(cp&&!base.toLowerCase().includes(cp[2].toLowerCase()))base+=` ${cp[1].toLowerCase()} ${cp[2]}`;
  if(base.length<4)base=title||'Transaksi';
  r.note=`${src}: ${base}`.slice(0,100);

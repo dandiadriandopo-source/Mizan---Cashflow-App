@@ -152,7 +152,9 @@ function findWallet(low,wallets){
 }
 
 // ---- nominal dari teks notifikasi bank/e-wallet ----
-// Hanya angka berawalan Rp/IDR yang dianggap uang. Nomor rekening, nomor referensi, dan angka polos lain TIDAK pernah jadi nominal.
+// Angka berawalan Rp/IDR dianggap uang. Nomor rekening, nomor referensi, dan angka polos lain TIDAK pernah jadi nominal.
+// Pengecualian: beberapa bank (SeaBank) menulis "sebesar 40.940" tanpa Rp. Itu hanya dipakai kalau tidak ada Rp sama sekali,
+// angkanya berpemisah ribuan, dan tepat setelah kata penunjuk nominal. Aturan yang sama ada di MizanText.java.
 function moneyNum(str){
   let s=String(str).replace(/[.,]+$/,'');
   const d=s.lastIndexOf('.'),c=s.lastIndexOf(','),cnt=(s.match(/[.,]/g)||[]).length;
@@ -164,6 +166,7 @@ function moneyNum(str){
 const BAL_BEFORE=/(?:sisa\s+)?(?:saldo|balance)(?!\s+(?:senilai|sebesar|sejumlah|nominal))(?:\s+[\w'’]+){0,3}\s*[:\-=]?\s*$/i;   // "saldo senilai Rp.." = nominal transfer, BUKAN saldo akhir
 const FEE_BEFORE=/(?:biaya|admin|fee|denda|pajak|potongan|poin|kuota|limit|plafon|maksimal|maks)[\w\s]{0,18}[:\-=]?\s*$/i;
 const STRONG_BEFORE=/(?:senilai|sebesar|sejumlah|nominal|jumlah|total|menerima|diterima|dikirim|transfer|pembayaran|pembelian|top\s?up|tarik|setor|dana)\W{0,14}$/i;
+const BARE_AMT=/\b(sebesar|senilai|sejumlah|nominal|menerima)(\s*:?\s*)(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?)(?![\d.,]*\d)(?!\s*(?:%|(?:poin|point|koin|coin|xp|usd|sgd|myr|eur|jpy|dolar|transaksi|orang|pengguna|item|pcs|kali|gb|mb|kg)\b))/gi;
 function notifAmounts(text){
   const t=String(text||'').replace(/\s+/g,' '),re=/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*(\d[\d.,]*)/gi,keep=[];let m;
   while((m=re.exec(t))){
@@ -171,6 +174,10 @@ function notifAmounts(text){
     const before=t.slice(Math.max(0,m.index-36),m.index);
     if(BAL_BEFORE.test(before)||FEE_BEFORE.test(before))continue;
     keep.push({v,strong:STRONG_BEFORE.test(before)});
+  }
+  if(!/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d/i.test(t))for(const b of t.matchAll(BARE_AMT)){
+    const before=t.slice(Math.max(0,b.index-36),b.index)+b[1]+' ',v=moneyNum(b[3]);
+    if(v>0&&!BAL_BEFORE.test(before)&&!FEE_BEFORE.test(before)&&!/\bsisa\s+saldo\b/i.test(before))keep.push({v,strong:true});
   }
   const vals=[...new Set(keep.map(x=>x.v))];
   if(vals.length==1)return{amt:vals[0],amts:vals,many:false};
@@ -220,6 +227,6 @@ function parseSpeech(text,cats,today,findCat,wallets){
   out.note=note.slice(0,100);
   return out;
 }
-const api={parseSpeech,findWallet,notifAmounts,moneyNum,parseNumber:(t)=>{const l=normalize(t).toLowerCase().split(' ');const p=consume(l,0,new Set());return p?p.value:null}};
+const api={parseSpeech,findWallet,notifAmounts,BARE_AMT,moneyNum,parseNumber:(t)=>{const l=normalize(t).toLowerCase().split(' ');const p=consume(l,0,new Set());return p?p.value:null}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else Object.assign(root,api);
 })(typeof window!=='undefined'?window:globalThis);
