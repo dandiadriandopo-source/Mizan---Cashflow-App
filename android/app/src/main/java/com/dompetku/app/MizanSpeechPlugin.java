@@ -1,7 +1,9 @@
 package com.dompetku.app;
 
 import android.Manifest;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -47,6 +49,26 @@ public class MizanSpeechPlugin extends Plugin {
         r.put("action", MainActivity.pendingAction);
         MainActivity.pendingAction = "";
         call.resolve(r);
+    }
+
+    /** Menampilkan atau menyembunyikan ikon "Catat Suara". Tanpa parameter "on" hanya membaca keadaannya. */
+    @PluginMethod
+    public void voiceIcon(PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        ComponentName alias = new ComponentName(getContext(), MainActivity.VOICE_ALIAS);
+        Boolean on = call.getBoolean("on");
+        try {
+            if (on != null) {
+                pm.setComponentEnabledSetting(alias,
+                    on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                    PackageManager.DONT_KILL_APP);
+            }
+            JSObject r = new JSObject();
+            r.put("on", pm.getComponentEnabledSetting(alias) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Ikon tidak bisa diubah", "error");
+        }
     }
 
     @PluginMethod

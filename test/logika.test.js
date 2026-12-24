@@ -112,3 +112,13 @@ test('nominal tanpa Rp dibaca hanya kalau jelas (SeaBank QRIS)',()=>{
  eq(p('Pembayaran QRIS berhasil','Pembayaran QRIS untuk PT Tokopedia sebesar 40.940 telah berhasil.'),['SeaBank','expense',40940,'c3','s','SeaBank: Pembayaran QRIS untuk PT Tokopedia']);
  eq(amt('Transfer masuk sebesar 1.500.000,00 dari BUDI'),1500000);eq(amt('Pembayaran sebesar Rp50.000, bonus senilai 10.000'),50000);
  for(const s of['No. ref 123.456.789','Kamu menerima 5.000 koin','Sisa saldo sebesar 2.350.000','biaya admin sebesar 2.500','tagihan nomor 40940','sebesar 10.000 USD'])eq([s,amt(s)],[s,0])});
+test('favorit: sekali ketuk mencatat hari ini, bisa dibatalkan, dan data rusak ditolak saat memulihkan',()=>{
+ const f={id:'f1',name:'Kopi',type:'expense',amt:18000,cat:'c0',w:'hilang'};
+ const a=app({favs:[f],wallets:W(100000),tx:[]},'',on(D));
+ a.run('(favNow("f1"),1)');
+ eq(a.run('db.tx.map(({id,...t})=>t)'),[{type:'expense',amt:18000,date:D,note:'Kopi',cat:'c0'}]);   // dompet yang sudah dihapus tidak ikut
+ eq(a.run('totalBalance()'),82000);
+ a.run('($("#toast")._undo(),1)');eq(a.run('db.tx.length'),0);
+ eq(a.run('valid(db)'),true);eq(a.run('valid({...db,favs:[{...db.favs[0],amt:0}]})'),false);eq(a.run('valid({...db,favs:undefined})'),true);
+ a.run('(openFav(),1)');a.type('favamt','5000');a.run('($("#favname").value="Parkir",$("#favcat").value="c5",FORMS.favform(),1)');
+ eq(a.run('favs().map(f=>[f.name,f.amt,f.cat,f.w])'),[['Kopi',18000,'c0','hilang'],['Parkir',5000,'c5','w1']])});

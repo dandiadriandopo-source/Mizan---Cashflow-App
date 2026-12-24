@@ -31,6 +31,21 @@
 
         </activity>
 
+        <!-- Ikon "Catat Suara": membuka Mizan langsung mendengarkan. Mati sampai user menyalakannya di Setelan > Input suara.
+             Harus tetap di bawah MainActivity supaya "buka Mizan" memilih ikon utama. -->
+        <activity-alias
+            android:name=".CatatSuara"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_voice_launcher"
+            android:label="@string/voice_app_label">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

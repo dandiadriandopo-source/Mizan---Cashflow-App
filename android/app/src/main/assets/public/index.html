@@ -98,6 +98,19 @@
   </form>
 </dialog>
 
+<dialog id="favdlg">
+  <form id="favform">
+    <div class="h"><h2 id="favtitle"></h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <div class="seg full" id="favtypes"></div>
+    <label>Nama<input id="favname" maxlength="60" placeholder="Misal: Kopi, parkir" required></label>
+    <label>Nominal (Rp)<input id="favamt" class="money" inputmode="numeric" placeholder="0" required></label>
+    <label id="favcatwrap">Kategori<select id="favcat"></select></label>
+    <label id="favwalwrap" hidden>Dompet<select id="favwal"></select></label>
+    <p class="err" id="faverr" role="alert"></p>
+    <button class="primary">Simpan</button>
+  </form>
+</dialog>
+
 <dialog id="billdlg">
   <form id="billform">
     <div class="h"><h2 id="btitle"></h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
@@ -232,6 +245,7 @@
 <script src="tagihan.js"></script>
 <script src="peringatan.js"></script>
 <script src="gajian.js"></script>
+<script src="favorit.js"></script>
 <script src="widget.js"></script>
 <script src="fitur.js"></script>
 </body>

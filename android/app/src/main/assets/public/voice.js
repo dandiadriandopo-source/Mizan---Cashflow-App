@@ -29,12 +29,12 @@ function openParsed(r,o={}){
 }
 const Voice=(()=>{
  const HOLD_MS=380, MAX_MS=30000, MIN_LISTEN_MS=900, CANCEL_DY=-90, MAX_SEG=4, PROC_MS=7000;
- const V={state:'idle',down:false,mode:'hold',kind:'',parts:[],partial:'',restarts:0,t0:0,segId:0,seg:null,cancelZone:false,canceled:false,swallow:false,timer:null,proc:null,y0:0,busy:false,lvT:0};
+ const V={state:'idle',down:false,mode:'hold',kind:'',parts:[],partial:'',restarts:0,t0:0,segId:0,seg:null,cancelZone:false,canceled:false,swallow:false,timer:null,proc:null,y0:0,busy:false,lvT:0,auto:false,tries:0};
  const webSR=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
  const call=(m,o)=>window.Capacitor.nativePromise('MizanSpeech',m,o||{});
  const offlinePref=()=>{try{return localStorage.getItem('mizan-voice-offline')!=='0'}catch{return true}};
  const codeOf=e=>e?.code||e?.errorCode||(/permission|izin/i.test(e?.message||'')?'permission_denied':'error');
- let nativeOK=null,evBound=false,cb={};
+ let iconOn=false,nativeOK=null,evBound=false,cb={};
 
  /* ---------- backend ---------- */
  async function backendKind(){
@@ -100,7 +100,7 @@ const Voice=(()=>{
   const hold=V.mode=='hold';
   if(s=='starting')show(s,'Menyiapkan mikrofon…','');
   else if(s=='perm')show(s,'Meminta izin mikrofon…','Setujui izin, lalu coba lagi.');
-  else if(s=='listening'){show(s,'Mendengarkan…',hold?'Lepas untuk selesai · geser ke atas untuk batal':'Bicara, lalu tekan Selesai',{int:!hold,acts:hold?'':'<button class="soft" data-act="voiceCancel">Batal</button><button class="add" data-act="voiceDone">Selesai</button>'});setText(V.partial||'')}
+  else if(s=='listening'){show(s,'Mendengarkan…',hold?'Lepas untuk selesai · geser ke atas untuk batal':V.auto?'Sebutkan catatannya, misal “makan dua puluh ribu”':'Bicara, lalu tekan Selesai',{int:!hold,acts:hold?'':'<button class="soft" data-act="voiceCancel">Batal</button><button class="add" data-act="voiceDone">Selesai</button>'});setText(V.partial||'')}
   else if(s=='processing'){show(s,'Memproses suara…','',{});}
  }
  function reset(){
@@ -121,9 +121,9 @@ const Voice=(()=>{
  function cancel(){clearTimeout(V.timer);V.segId++;try{V.seg?.cancel()}catch{}reset()}
 
  /* ---------- sesi merekam ---------- */
- async function begin(mode){
+ async function begin(mode,auto=false){
   if(V.busy||(V.state!='idle'&&V.state!='pressing'))return;
-  V.busy=true;V.mode=mode;V.parts=[];V.partial='';V.restarts=0;V.cancelZone=false;V.canceled=false;
+  V.busy=true;V.mode=mode;V.auto=auto;V.tries=0;V.parts=[];V.partial='';V.restarts=0;V.cancelZone=false;V.canceled=false;
   if(mode=='tap')V.down=true;
   closeFab();setText('');setState('starting');
   const kind=await backendKind();V.kind=kind;
@@ -148,11 +148,16 @@ const Voice=(()=>{
  }
  function onSeg(text){
   if(text)V.parts.push(text);V.partial='';
+  // Dibuka dari widget, pintasan, atau asisten suara: selesai sendiri begitu nominalnya terdengar, tanpa menekan Selesai.
+  if(V.auto&&text&&(V.restarts>0||parseSpeech(V.parts.join(' '),db.cats,today,findCategory,db.wallets||[]).amts.length))return finalize();
   if(V.state=='listening'&&V.down&&V.restarts<MAX_SEG&&Date.now()-V.t0<MAX_MS){V.restarts++;runSeg();return}
   finalize();
  }
  function onSegErr(e){
-  const c=codeOf(e);if(c=='cancelled')return;
+  const c=codeOf(e);
+  // Asisten suara (Bixby/Google) masih menutup layarnya atau melepas mikrofon saat Mizan terbuka: tunggu sebentar, coba lagi.
+  if(V.auto&&V.state=='listening'&&V.tries<3&&Date.now()-V.t0<8000&&['cancelled','busy','audio','client'].includes(c)){V.tries++;const id=++V.segId;setTimeout(()=>{if(id==V.segId&&V.state=='listening')runSeg()},800);return}
+  if(c=='cancelled'){if(V.state!='idle')cancel();return}
   if((c=='no_speech'||c=='no_match')&&V.state=='listening'&&V.down&&V.restarts<MAX_SEG){V.restarts++;runSeg();return}
   if(V.parts.length||V.partial)return finalize();
   fail(c);
@@ -205,6 +210,7 @@ const Voice=(()=>{
  /* ---------- aksi tombol ---------- */
  ACTS.voice=()=>{if(V.state=='idle')begin('tap')};
  ACTS.voiceDone=()=>release();
+ ACTS.voiceicon=async t=>{try{iconOn=!!(await call('voiceIcon',{on:t.checked})).on;toast(iconOn?'Ikon “Catat Suara” muncul di daftar aplikasi':'Ikon “Catat Suara” disembunyikan',null,'ok')}catch{toast('Ikon belum bisa diubah di HP ini',null,'warn')}render()};
  ACTS.voiceCancel=()=>cancel();
  ACTS.voiceRetry=()=>{reset();begin('tap')};
  ACTS.voiceOnline=()=>{try{localStorage.setItem('mizan-voice-offline','0')}catch{}reset();begin('tap')};
@@ -215,7 +221,9 @@ const Voice=(()=>{
 
  return{
   active:()=>V.state!='idle'&&V.state!='pressing',
-  cancel,sync:fabClass,offlinePref,
+  cancel,auto:()=>{if(V.state=='error')reset();if(V.state=='idle')begin('tap',true)},icon:()=>iconOn,
+  async loadIcon(){if(native())try{iconOn=!!(await call('voiceIcon')).on}catch{}},
+  sync:fabClass,offlinePref,
   async status(){const k=await backendKind();return k=='native'?'Tersedia (mesin suara Android)':k=='web'?'Tersedia (mesin suara browser, perlu internet)':native()?'Tidak tersedia di HP ini':'Tidak didukung browser ini'}
  };
 })();

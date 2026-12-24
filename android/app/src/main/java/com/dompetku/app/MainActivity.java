@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
     /** Dari widget dan notifikasi: buka halaman/form di EXTRA_TO (lihat Auto.go di www/widget.js). */
     public static final String ACTION_OPEN = "com.dompetku.app.ACTION_OPEN";
     public static final String EXTRA_TO = "to";
+    /** Ikon kedua "Catat Suara" (activity-alias, mati secara bawaan) supaya asisten suara bisa membukanya sebagai aplikasi. */
+    public static final String VOICE_ALIAS = "com.dompetku.app.CatatSuara";
     /** Aksi dari widget / notifikasi / pintasan ikon yang menunggu diambil JS, misalnya "voice", "expense", "inbox:<id>". */
     public static volatile String pendingAction = "";
 
@@ -61,12 +63,22 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void captureIntent(Intent intent) {
-        if (intent == null) return;
+        String to = actionOf(intent);
+        if (to.isEmpty()) return;
+        pendingAction = to;
+        // supaya tidak terpicu lagi saat Activity dibuat ulang
+        intent.setAction(Intent.ACTION_MAIN);
+        intent.setClass(this, MainActivity.class);
+    }
+
+    /** Tujuan yang diminta intent, atau "" kalau Mizan dibuka biasa. */
+    static String actionOf(Intent intent) {
+        // Dibuka lagi dari daftar aplikasi terakhir: Android mengirim ulang intent lama, bukan permintaan baru.
+        if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return "";
         String to = "";
         if (ACTION_VOICE.equals(intent.getAction())) to = "voice";
         else if (ACTION_OPEN.equals(intent.getAction())) to = intent.getStringExtra(EXTRA_TO);
-        if (to == null || !to.matches("[a-z]{1,16}(:\\w{1,64})?")) return;
-        pendingAction = to;
-        intent.setAction(Intent.ACTION_MAIN); // supaya tidak terpicu lagi saat Activity dibuat ulang
+        else if (intent.getComponent() != null && VOICE_ALIAS.equals(intent.getComponent().getClassName())) to = "voice";
+        return to != null && to.matches("[a-z]{1,16}(:\\w{1,64})?") ? to : "";
     }
 }

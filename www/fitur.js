@@ -154,7 +154,7 @@ document.addEventListener('change',e=>{if(e.target.id=='nsound')ACTS.nplay()});
 /* ===== Setelan ===== */
 const menuRow=(ic,label,attr)=>`<button class="mrow" ${attr}><i class="ic">${svg(ICON[ic])}</i><span>${label}</span><i class="chev">${svg(ICON.chev)}</i></button>`;
 function prefView(){const t=themePref(),r=db.rem||[],n=notif(),fs=getFs();return`<div class="stack">
- ${card('Kelola',menuRow('tag','Kategori dan kata kunci','data-view="set"')+menuRow('wallet','Dompet & saldo','data-view="wal"')+menuRow('inbox',`Usulan dari notifikasi${Inbox.count()?' ('+Inbox.count()+')':''}`,'data-view="inbox"')+menuRow('budget','Anggaran per kategori','data-view="bud"')+menuRow('bill','Tagihan & cicilan','data-view="bill"')+menuRow('rec','Transaksi berulang','data-view="rec"')+menuRow('bell',`Peringatan pengeluaran${Alerts.count()?' ('+Alerts.count()+')':''}`,'data-view="alert"')+menuRow('lock','Kebijakan privasi','data-view="priv"')+menuRow('info','Tentang aplikasi','data-view="about"'))}
+ ${card('Kelola',menuRow('tag','Kategori dan kata kunci','data-view="set"')+menuRow('wallet','Dompet & saldo','data-view="wal"')+menuRow('inbox',`Usulan dari notifikasi${Inbox.count()?' ('+Inbox.count()+')':''}`,'data-view="inbox"')+menuRow('budget','Anggaran per kategori','data-view="bud"')+menuRow('bill','Tagihan & cicilan','data-view="bill"')+menuRow('rec','Transaksi berulang','data-view="rec"')+menuRow('star','Favorit sekali ketuk','data-view="fav"')+menuRow('bell',`Peringatan pengeluaran${Alerts.count()?' ('+Alerts.count()+')':''}`,'data-view="alert"')+menuRow('lock','Kebijakan privasi','data-view="priv"')+menuRow('info','Tentang aplikasi','data-view="about"'))}
  ${card('Tampilan',`<div class="seg theme">${[['system','Ikut HP'],['light','Terang'],['dark','Gelap']].map(([k,v])=>`<button data-act="theme" data-v="${k}" class="${t==k?'on':''}">${v}</button>`).join('')}</div>`)}
  ${card('Ukuran tulisan',`<div class="fsrow"><span class="muted">A</span><input type="range" id="fs" min="80" max="160" step="5" value="${Math.round(fs*100)}" aria-label="Ukuran tulisan"><span style="font-size:1.4em" class="muted">A</span></div>
   <div class="seg" style="margin-top:10px">${[[.9,'Kecil'],[1,'Normal'],[1.15,'Besar'],[1.3,'Sangat besar']].map(([v,l])=>`<button data-act="fs" data-v="${v}" class="${Math.abs(fs-v)<.01?'on':''}">${l}</button>`).join('')}</div>
@@ -164,6 +164,7 @@ function prefView(){const t=themePref(),r=db.rem||[],n=notif(),fs=getFs();return
  ${Inbox.settingsHtml()}
  ${card('Input suara',`<p class="muted" style="margin:0 0 10px">Tahan tombol logo di tengah, bicara, lalu lepas. Contoh: “beli kopi lima belas ribu”, “terima gaji tujuh juta”. Hasilnya selalu ditampilkan dulu untuk kamu cek sebelum disimpan.</p>
   <label class="chk"><input type="checkbox" ${Voice.offlinePref()?'checked':''} data-act="voiceoffline" aria-label="Utamakan pengenalan suara offline"><span>Utamakan pengenalan suara offline<small>Kalau paket bahasa Indonesia offline terpasang di HP, suara diproses di perangkat. Kalau tidak, Android bisa memakai layanan Google lewat internet.</small></span></label>
+  ${native()?`<label class="chk" style="margin-top:12px"><input type="checkbox" ${Voice.icon()?'checked':''} data-act="voiceicon" aria-label="Tampilkan ikon Catat Suara di daftar aplikasi"><span>Ikon “Catat Suara” di daftar aplikasi<small>Membuka Mizan langsung mendengarkan. Nyalakan ini supaya Bixby atau Google bisa membukanya sebagai aplikasi “Catat Suara”. Kunci PIN tetap berlaku.</small></span></label>`:''}
   <p class="muted" style="margin:10px 0 0">Status: <b id="vstatus">memeriksa…</b></p>`)}
  ${paydayCard()}
  ${Auto.settingsHtml()}
@@ -180,7 +181,7 @@ window.__mizanBack=()=>{
  const ds=[...document.querySelectorAll('dialog[open]')];
  if(ds.length){const d=ds[ds.length-1];if(d.id=='busy')$('#cancel').click();else d.close();return true}
  if($('#fabmenu').classList.contains('on')){closeFab();return true}
- if(['set','rec','bill','alert','about','priv','bud','wal'].includes(view)){view='pref';render();return true}
+ if(['set','rec','bill','fav','alert','about','priv','bud','wal'].includes(view)){view='pref';render();return true}
  if(view=='inbox'){view='home';render();return true}
  if(view!='home'){view='home';render();return true}
  return false};
@@ -189,8 +190,15 @@ new MutationObserver(()=>{const e=$('#vstatus');if(e&&e.textContent=='memeriksa�
 /* ===== Dibuka dari widget, notifikasi, atau pintasan ikon: langsung ke tujuannya, setelah kunci PIN terbuka ===== */
 const Launch=(()=>{
  let waiting='';
+ // Dialog tanpa isian boleh ditutup; form yang sedang diisi (dan layar kunci) tidak diganggu.
+ function clear(){
+  const ds=[...document.querySelectorAll('dialog[open]')];
+  if(ds.some(d=>['lock','busy','privdlg'].includes(d.id)||d.querySelector('form')))return false;
+  ds.forEach(d=>d.close());return true;
+ }
  const go=a=>setTimeout(()=>{
-  if(a=='voice'){if(!Voice.active())ACTS.voice()}
+  if(!clear())return;
+  if(a=='voice'){if(!Voice.active())Voice.auto()}
   else if(a.startsWith('inbox'))Inbox.open(a.slice(6));
   else Auto.go(a);
  },400);
@@ -209,6 +217,6 @@ for(const[k,v]of[['cam','cam'],['gal','gal'],['pen','pen'],['rec','rec'],['mic',
 applyTheme();
 // Urutan buka: splash (1,4 dtk) -> layar kunci muncul tepat saat splash memudar -> isi. Isi tidak pernah terlihat di antaranya.
 load().then(ok=>{
- if(ok){AppLock.applySecure();autoRun();render();Auto.start();planSoon();if(db.rem?.length)syncReminders();setTimeout(()=>Backup.maybe(),4000)}
+ if(ok){AppLock.applySecure();autoRun();render();Auto.start();Voice.loadIcon();planSoon();if(db.rem?.length)syncReminders();setTimeout(()=>Backup.maybe(),4000)}
  setTimeout(()=>{if(ok){AppLock.init();Launch.check()}$('#splash')?.classList.add('gone')},ok?1400:0)});
 if('serviceWorker' in navigator&&!window.Capacitor?.isNativePlatform?.()&&location.protocol!='file:')navigator.serviceWorker.register('sw.js');

@@ -14,6 +14,13 @@ Konteks:
 - Desain: #2563eb, background #f4f5f8, kartu putih radius 19px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
+Status v1.8.0 (versionCode 14):
+- [x] Pintasan ikon (`res/xml/shortcuts.xml`): expense, income, voice. Tujuan intent dibaca di `MainActivity.actionOf` (diuji di JVM); intent dari daftar aplikasi terakhir diabaikan.
+- [x] Ikon kedua "Catat Suara" (`activity-alias` `.CatatSuara`, mati secara bawaan) untuk Bixby/Google. Dinyalakan lewat `MizanSpeech.voiceIcon`. Jangan ganti nama alias, dan biarkan di bawah MainActivity.
+- [x] `Voice.auto()`: dipakai `Launch`, selesai sendiri begitu nominal terdengar, dan mencoba lagi kalau mikrofon masih dipegang asisten.
+- [x] `www/favorit.js`: `db.favs?:[{id,name,type:'expense'|'income',amt,cat?,w?}]`, opsional.
+- [ ] BELUM dites di HP: membuka "Catat Suara" lewat Bixby/Google, pintasan ikon di launcher.
+
 Status v1.7.2 (versionCode 13):
 - [x] Nominal tanpa Rp dari SeaBank ("sebesar 40.940"): `BARE_AMT` di speech-parse.js dan `BARE` di MizanText.java, jaga tetap sama.
 

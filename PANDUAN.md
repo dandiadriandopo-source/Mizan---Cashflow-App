@@ -81,3 +81,10 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 - **Nominal di widget** terlihat tanpa PIN Mizan. Matikan di Setelan > Widget layar utama kalau tidak mau. Kalau kunci PIN aktif, nominal otomatis tersembunyi sampai kamu menyalakannya.
 - **Pengingat otomatis**: jam 21.00 (bisa diubah), hanya kalau seharian belum mencatat.
 - **Saran catat**: muncul setelah ada notifikasi uang masuk/keluar dari aplikasi yang kamu centang di "Catat otomatis dari notifikasi". Ketuk untuk cek dan simpan.
+
+## K. Catat suara lewat Bixby/Google, pintasan, dan favorit (v1.8)
+- **Tekan lama ikon Mizan**: pilih Pengeluaran, Pemasukan, atau Catat suara.
+- **Catat suara tanpa menekan Selesai**: kalau dibuka dari pintasan, widget, atau ikon "Catat Suara", Mizan berhenti mendengarkan sendiri begitu nominalnya terdengar, lalu menampilkan form. Kamu tetap menekan Simpan.
+- **Bixby**: nyalakan Setelan > Input suara > Ikon "Catat Suara" di daftar aplikasi. Lalu di Bixby buka Perintah cepat (Quick commands), buat perintah baru, dan isi aksinya dengan mengetik `open Catat Suara`. Bixby belum mencantumkan Bahasa Indonesia, jadi kalau ucapan "catat suara" tidak dikenali, pakai kalimat pemicu berbahasa Inggris, misalnya "money note".
+- **Google Assistant/Gemini**: setelah ikonnya dinyalakan, coba ucapkan "buka Catat Suara".
+- **Favorit**: Setelan > Favorit sekali ketuk > Tambah. Ketuk favorit di Beranda untuk langsung mencatat; ada tombol Batalkan.
