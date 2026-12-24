@@ -39,6 +39,10 @@ final class MizanText {
     private static final Pattern BACKUP = Pattern.compile("mizan-auto-\\d{4}-\\d{2}-\\d{2}(?:-([a-z0-9]{1,12}))?\\.json");
 
     private static final Pattern AMOUNT = Pattern.compile(CUR + "(\\d[\\d.,]*)", I);
+    /** Nominal tanpa Rp (SeaBank): berpemisah ribuan dan tepat setelah kata penunjuk nominal. Sama dengan BARE_AMT di speech-parse.js. */
+    private static final Pattern BARE = Pattern.compile("\\b(?:sebesar|senilai|sejumlah|nominal|menerima)\\s*:?\\s*(\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d{2})?)(?![\\d.,]*\\d)"
+        + "(?!\\s*(?:%|(?:poin|point|koin|coin|xp|usd|sgd|myr|eur|jpy|dolar|transaksi|orang|pengguna|item|pcs|kali|gb|mb|kg)\\b))", I);
+    private static final Pattern LEFTOVER = Pattern.compile("\\bsisa\\s+saldo\\b", I);
     private static final Pattern BAL_BEFORE = Pattern.compile("(?:sisa\\s+)?(?:saldo|balance)(?!\\s+(?:senilai|sebesar|sejumlah|nominal))(?:\\s+[\\w'’]+){0,3}\\s*[:\\-=]?\\s*$", I);
     private static final Pattern FEE_BEFORE = Pattern.compile("(?:biaya|admin|fee|denda|pajak|potongan|poin|kuota|limit|plafon|maksimal|maks)[\\w\\s]{0,18}[:\\-=]?\\s*$", I);
     private static final Pattern STRONG_BEFORE = Pattern.compile("(?:senilai|sebesar|sejumlah|nominal|jumlah|total|menerima|diterima|dikirim|transfer|pembayaran|pembelian|top\\s?up|tarik|setor|dana)\\W{0,14}$", I);
@@ -50,8 +54,9 @@ final class MizanText {
 
     private MizanText() {}
 
+    /** Ada nominal Rp/IDR, atau nominal tanpa Rp di kalimat yang jelas transaksi ("Pembayaran QRIS ... sebesar 40.940"). */
     static boolean hasMoney(String s) {
-        return MONEY.matcher(s).find();
+        return MONEY.matcher(s).find() || !type(s).isEmpty() && amount(s) > 0;
     }
 
     static boolean isSecret(String s) {
@@ -110,6 +115,16 @@ final class MizanText {
             if (BAL_BEFORE.matcher(before).find() || FEE_BEFORE.matcher(before).find()) continue;
             all.add(v);
             if (STRONG_BEFORE.matcher(before).find()) strong.add(v);
+        }
+        if (!MONEY.matcher(t).find()) {
+            m = BARE.matcher(t);
+            while (m.find()) {
+                long v = moneyNum(m.group(1));
+                String before = t.substring(Math.max(0, m.start() - 36), m.start(1));
+                if (v <= 0 || BAL_BEFORE.matcher(before).find() || FEE_BEFORE.matcher(before).find() || LEFTOVER.matcher(before).find()) continue;
+                all.add(v);
+                strong.add(v);
+            }
         }
         if (all.size() == 1) return all.iterator().next();
         return strong.size() == 1 ? strong.iterator().next() : 0;

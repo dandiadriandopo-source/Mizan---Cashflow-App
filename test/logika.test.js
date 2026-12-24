@@ -106,3 +106,9 @@ test('pulihkan backup: berhasil dengan jalan kembali, dan file rusak tidak mengu
 test('kolom file tidak berada di bagian yang digambar ulang',()=>{
  const fs=require('node:fs'),dir=require('node:path').join(__dirname,'../www/'),view=fs.readdirSync(dir).filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync(dir+f,'utf8')).join('');
  eq(/<input[^>]*type="file"/.test(view),false);eq(fs.readFileSync(dir+'index.html','utf8').match(/<input type="file" id="\w+"/g).length,3)});
+test('nominal tanpa Rp dibaca hanya kalau jelas (SeaBank QRIS)',()=>{
+ const cats=[{id:'c0',name:'Makan & minum',color:'#2563eb'},{id:'c3',name:'Belanja',color:'#2563eb'}],a=app({cats,wallets:[{id:'s',name:'SeaBank',color:'#2563eb',init:0}],tx:[]},'',on(D,{files:['speech-parse','privasi','notif-bank']}));
+ const p=(title,text)=>a.run(`(({r,src})=>[src,r.type,r.amt,r.cat,r.wallet||null,r.note])(parseNotif(${JSON.stringify({pkg:'id.co.bankbkemobile.digitalbank',title,text})}))`),amt=s=>a.run(`notifAmounts(${JSON.stringify(s)}).amt`);
+ eq(p('Pembayaran QRIS berhasil','Pembayaran QRIS untuk PT Tokopedia sebesar 40.940 telah berhasil.'),['SeaBank','expense',40940,'c3','s','SeaBank: Pembayaran QRIS untuk PT Tokopedia']);
+ eq(amt('Transfer masuk sebesar 1.500.000,00 dari BUDI'),1500000);eq(amt('Pembayaran sebesar Rp50.000, bonus senilai 10.000'),50000);
+ for(const s of['No. ref 123.456.789','Kamu menerima 5.000 koin','Sisa saldo sebesar 2.350.000','biaya admin sebesar 2.500','tagihan nomor 40940','sebesar 10.000 USD'])eq([s,amt(s)],[s,0])});

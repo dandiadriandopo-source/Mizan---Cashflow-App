@@ -17,7 +17,7 @@ import java.util.Set;
 
 /**
  * Pendengar notifikasi (opt-in, perlu izin "Akses notifikasi" dari user di Pengaturan Android).
- * Privasi: hanya paket yang dipilih user; hanya notifikasi yang memuat nominal Rp/IDR; OTP / kode rahasia dibuang;
+ * Privasi: hanya paket yang dipilih user; hanya notifikasi yang memuat nominal Rupiah (lihat MizanText.hasMoney); OTP / kode rahasia dibuang;
  * isi tidak pernah dicatat ke log dan tidak dikirim ke mana pun.
  */
 public class MizanNotifService extends NotificationListenerService {

@@ -9,6 +9,27 @@ import org.junit.Test;
 public class MizanTextTest {
 
     @Test
+    public void amountsWithoutRpAreReadOnlyWhenClear() {
+        String qris = "Pembayaran QRIS berhasil. Pembayaran QRIS untuk PT Tokopedia sebesar 40.940 telah berhasil.";
+        assertTrue(MizanText.hasMoney(qris));
+        assertEquals(40940, MizanText.amount(qris));
+        assertEquals("expense", MizanText.type(qris));
+        assertEquals(1500000, MizanText.amount("Transfer masuk sebesar 1.500.000,00 dari BUDI"));
+        assertEquals(50000, MizanText.amount("Pembayaran sebesar Rp50.000, bonus senilai 10.000"));
+        String[] no = {
+            "Pembayaran berhasil. No. ref 123.456.789",
+            "Kamu menerima 5.000 koin",
+            "Sisa saldo sebesar 2.350.000",
+            "Pembayaran berhasil, biaya admin sebesar 2.500",
+            "Pembayaran tagihan nomor 40940 berhasil",
+            "Pembayaran sebesar 10.000 USD",
+            "Cuaca hari ini sebesar 30.000",
+        };
+        for (String s : no) assertFalse(s, MizanText.hasMoney(s));
+        assertTrue(MizanText.isSecret("Kode OTP 123456 untuk pembayaran sebesar 40.940"));
+    }
+
+    @Test
     public void shopPromosAreDroppedButPurchasesAreKept() {
         String jago = "com.jagocoffee.jago", watsons = "com.watsons.id.android";
         assertTrue(MizanText.isShopNoise(watsons, "Diskon spesial. Belanja mulai Rp50.000"));

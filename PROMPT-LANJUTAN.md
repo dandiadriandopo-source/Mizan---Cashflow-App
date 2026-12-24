@@ -14,6 +14,9 @@ Konteks:
 - Desain: #2563eb, background #f4f5f8, kartu putih radius 19px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
+Status v1.7.2 (versionCode 13):
+- [x] Nominal tanpa Rp dari SeaBank ("sebesar 40.940"): `BARE_AMT` di speech-parse.js dan `BARE` di MizanText.java, jaga tetap sama.
+
 Status v1.7.1 (versionCode 12):
 - [x] Pulihkan backup: `#file` dipindah ke index.html. Jangan taruh input file di dalam `#view`, karena Setelan digambar ulang saat kembali dari pemilih file.
 
