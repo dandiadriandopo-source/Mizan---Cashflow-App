@@ -10,7 +10,7 @@ function app(db,last,o={}){
  const c=vm.createContext({document,console,structuredClone,setTimeout:()=>0,clearTimeout(){},setInterval(){},clearInterval(){},alert(){},confirm:()=>true,addEventListener(){},Event:class{},HTMLElement:class{},matchMedia:()=>({matches:false,addEventListener(){}}),localStorage:{getItem:k=>ls[k]??null,setItem:(k,v)=>{ls[k]=v}},navigator:{},performance:{now:()=>0}});
  c.window=c;if(o.cap)c.Capacitor=o.cap;
  if(o.now)vm.runInContext(`{const D=Date,n=+new D('${o.now}T10:00:00');Date=class extends D{constructor(...a){a.length?super(...a):super(n)}static now(){return n}}}`,c);
- for(const f of['scan','jadwal','app','anggaran','periode','grafik','dompet','tagihan','peringatan','gajian',...(o.files||[])])vm.runInContext(fs.readFileSync(path.join(__dirname,'../www',f+'.js'),'utf8'),c,{filename:f+'.js'});
+ for(const f of['scan','jadwal','app','anggaran','periode','grafik','dompet','tagihan','peringatan','gajian','favorit',...(o.files||[])])vm.runInContext(fs.readFileSync(path.join(__dirname,'../www',f+'.js'),'utf8'),c,{filename:f+'.js'});
  vm.runInContext('render=()=>{};persist=()=>{};globalThis.Inbox??={saved(){}};',c);
  c.__d=JSON.stringify({cats:cat,...db});vm.runInContext('db=JSON.parse(__d)',c);
  const run=s=>JSON.parse(vm.runInContext(`JSON.stringify(${s})`,c));

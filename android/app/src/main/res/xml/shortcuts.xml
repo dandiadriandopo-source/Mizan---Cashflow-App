@@ -1,6 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
+        android:shortcutId="expense"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutShortLabel="@string/shortcut_expense_short"
+        android:shortcutLongLabel="@string/shortcut_expense_long">
+        <intent
+            android:action="com.dompetku.app.ACTION_OPEN"
+            android:targetClass="com.dompetku.app.MainActivity"
+            android:targetPackage="com.dompetku.app">
+            <extra android:name="to" android:value="expense" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="income"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_income"
+        android:shortcutShortLabel="@string/shortcut_income_short"
+        android:shortcutLongLabel="@string/shortcut_income_long">
+        <intent
+            android:action="com.dompetku.app.ACTION_OPEN"
+            android:targetClass="com.dompetku.app.MainActivity"
+            android:targetPackage="com.dompetku.app">
+            <extra android:name="to" android:value="income" />
+        </intent>
+    </shortcut>
+    <shortcut
         android:shortcutId="voice"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_mic"

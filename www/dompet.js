@@ -121,7 +121,7 @@ ACTS.waldel=()=>{const w=wal(walEdit);if(!w)return;
  if(wallets()[0].id==w.id&&db.tx.some(t=>!t.w&&t.type!='transfer'))return alert('Ini dompet utama dan masih ada transaksi lama tanpa dompet. Jadikan dompet lain sebagai utama dulu.');
  const left=balance(w.id);
  if(!confirm(`Hapus dompet “${w.name}”?${left?`\n\nSaldonya ${rp(left)} ikut hilang dari total saldo. Kalau uangnya masih ada, batalkan lalu pindahkan dulu ke dompet lain.`:''}`))return;
- db.wallets=wallets().filter(x=>x.id!=w.id);(db.rec||[]).forEach(r=>{if(r.w==w.id)delete r.w});persist();$('#waldlg').close();render()};
+ db.wallets=wallets().filter(x=>x.id!=w.id);[...(db.rec||[]),...(db.favs||[])].forEach(r=>{if(r.w==w.id)delete r.w});persist();$('#waldlg').close();render()};
 /* ---------- transfer antar dompet ---------- */
 let trfEdit=null;
 function openTransfer(t){
