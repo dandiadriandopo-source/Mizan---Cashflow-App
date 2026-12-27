@@ -56,7 +56,8 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 
 ## G. Periode, grafik, dompet, notifikasi (v1.5)
 - **Periode**: ketuk tanggal di atas Dashboard (Bulan ini, 3 bulan, Tahun ini, rentang bebas). Grafik, ringkasan, dan daftar transaksi ikut. “Bandingkan” menampilkan ▲▼ terhadap periode sebelumnya.
-- **Grafik**: pilih mode lewat tab di atas grafik (Saldo, Batang, Kumulatif, Kalender; Bar, Donut, Treemap). Ketuk kategori untuk menyorot, ketuk lagi untuk melihat transaksinya.
+- **Grafik**: di Statistik pilih Minggu, Bulan, 3 Bulan, atau Tahun, lalu geser dengan panah. Ketuk batang untuk melihat nominalnya. Kategori bisa dilihat sebagai Bar, Donut, atau Treemap; ketuk kategori untuk menyorot, ketuk lagi untuk melihat transaksinya.
+- **Kategori dan anggaran**: ketuk Atur di bagian Anggaran pada Beranda. Ketuk satu kategori untuk mengubah batas, warna, nama, dan kata kuncinya.
 - **Dompet**: Setelan > Dompet & saldo. Isi “Saldo sekarang” dan Mizan menghitung sisanya. Pindah uang antar dompet pakai “Pindahkan saldo” (bukan transaksi biasa, jadi tidak mengubah pemasukan/pengeluaran).
 - **Usulan dari notifikasi**: Setelan > Catat otomatis dari notifikasi > Aktifkan, lalu aktifkan akses notifikasi untuk Mizan di layar Android yang terbuka dan centang aplikasi bank/e-wallet. Kalau notifikasi sebuah aplikasi tidak muncul, tambahkan nama paketnya manual. Beberapa merek HP mematikan layanan latar belakang: kecualikan Mizan dari penghemat baterai.
 

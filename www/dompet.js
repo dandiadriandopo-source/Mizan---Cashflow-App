@@ -88,7 +88,7 @@ const INFO={
 ACTS.info=b=>{const[t,x]=INFO[b.dataset.v]||['',''];$('#infotitle').textContent=t;$('#infotext').textContent=x;$('#infodlg').showModal()};
 function openWal(w,seed){
  walEdit=w?.id||null;$('#waltitle').textContent=w?'Atur dompet':'Dompet baru';
- $('#walname').value=w?.name||seed||'';$('#walcolor').value=w?.color||nextColor();$('#walkw').value=w?.kw||'';$('#walsave').checked=!!w?.save;
+ $('#walname').value=w?.name||seed||'';Warna.put('walcolor',w?.color||nextColor());$('#walkw').value=w?.kw||'';$('#walsave').checked=!!w?.save;
  $('#walbal').value=w?balance(w.id).toLocaleString('id-ID'):'';$('#walbal').placeholder='0';$('#walerr').textContent='';
  walMode='init';$('#walballbl').firstChild.textContent=w?'Saldo sekarang (Rp). Ubah untuk menyesuaikan':'Saldo sekarang (Rp): uang yang ada di dompet ini hari ini';walModeUi();
  $('#walmain').hidden=!w||wallets()[0]?.id==w.id;$('#waldel').hidden=!w;$('#waldlg').showModal();

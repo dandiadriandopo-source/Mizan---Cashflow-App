@@ -186,7 +186,7 @@
     <label id="walballbl">Saldo awal<input id="walbal" class="money" inputmode="numeric" placeholder="0"></label>
     <div id="walmodebox" hidden><div class="seg full" id="walmode"></div><p class="muted" id="walmodehint"></p></div>
     <label class="chk" style="margin-top:14px"><input type="checkbox" id="walsave"><span>Dompet tabungan<small>Transfer ke dompet ini dihitung menabung, dan saldonya masuk Total tabungan.</small></span></label>
-    <label>Warna<input type="color" id="walcolor"></label>
+    <div class="colrow"><span>Warna</span><button type="button" class="colbtn" id="walcolor" data-act="colpick" data-name="walname" data-v="Dompet baru" data-ic="wallet"><i></i>Ubah warna</button></div>
     <label>Nama lain untuk input suara (opsional, pisahkan koma)<input id="walkw" maxlength="60" placeholder="Misal: tunai, kas"></label>
     <p class="err" id="walerr" role="alert"></p>
     <button class="primary">Simpan</button>
@@ -222,15 +222,30 @@
 
 <dialog id="catdlg">
   <form id="catedit">
-    <div class="h"><h2>Ubah kategori</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
-    <label>Nama<input id="cename" maxlength="40" required></label>
-    <label>Warna<input type="color" id="cecolor"></label>
+    <div class="h"><h2 id="cetitle">Ubah kategori</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Nama<input id="cename" maxlength="40" placeholder="Misal: Kesehatan" required></label>
+    <div class="colrow"><span>Warna</span><button type="button" class="colbtn" id="cecolor" data-act="colpick" data-name="cename" data-v="Kategori baru" data-ic="tag"><i></i>Ubah warna</button></div>
     <label>Kata kunci untuk scan otomatis</label>
     <div class="chips" id="cechips"></div>
     <div class="inline"><input id="cekw" placeholder="Ketik lalu tekan Enter" maxlength="40" autocomplete="off"><button type="button" class="add" data-act="kwadd">Tambah</button></div>
     <div class="acts" style="margin-top:8px"><button type="button" class="soft" id="cereset" data-act="kwreset" hidden>Kembalikan bawaan</button></div>
     <p class="err" id="ceerr" role="alert"></p>
     <button class="primary">Simpan</button>
+    <button type="button" class="soft neg" id="cedel" style="width:100%;margin-top:8px" hidden>Hapus kategori</button>
+  </form>
+</dialog>
+
+<dialog id="cpdlg" aria-label="Pemilih warna">
+  <form id="cpform">
+    <div class="h"><h2>Pilih warna</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <div class="cpv"><i class="ci" id="cpic"></i><div><b id="cpname"></b><span class="cb"><i id="cpbar" style="width:70%"></i></span></div></div>
+    <button type="button" id="cpsv" aria-label="Kepekatan dan kecerahan warna. Geser, atau pakai tombol panah"><span id="cpdot"></span></button>
+    <input type="range" id="cphue" min="0" max="360" step="1" aria-label="Jenis warna">
+    <div id="cpsw" role="group" aria-label="Warna siap pakai"></div>
+    <div class="cprow"><div class="cpcmp"><button type="button" id="cpold" data-act="cpundo" aria-label="Kembali ke warna sebelumnya">Lama</button><span id="cpnew">Baru</span></div>
+    <label class="cphexl"><span>#</span><input id="cphex" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kode warna HEX"></label></div>
+    <p class="err" id="cperr" role="alert"></p>
+    <button class="primary">Simpan warna</button>
   </form>
 </dialog>
 
@@ -243,6 +258,7 @@
 <script src="jadwal.js"></script>
 <script src="app.js"></script>
 <script src="pilih.js"></script>
+<script src="warna.js"></script>
 <script src="voice.js"></script>
 <script src="anggaran.js"></script>
 <script src="keamanan.js"></script>

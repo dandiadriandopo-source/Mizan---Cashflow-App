@@ -51,7 +51,11 @@ const Period=(()=>{
   const from=addDays(r.from,-diff(r.from,r.to)-1);return{from,to:addDays(from,diff(c.from,c.to))};
  }
  const cmpLabel=full=>(!full&&running()?P.kind=='month'?'tanggal yang sama ':'hari yang sama di ':'')+(cmp=='yoy'?'tahun lalu':P.kind=='month'?'bulan lalu':'periode sebelumnya');
- const spanMonths=()=>{const r=range();return(+r.to.slice(0,4)-+r.from.slice(0,4))*12+(+r.to.slice(5,7)-+r.from.slice(5,7))+1};
+ // Nama singkat sebuah rentang: "November", "Jul–Sep", "2025", "1–27 Nov", atau "1 Jul – 27 Sep".
+ function rangeLabel(a,b){
+  const am=a.slice(0,7),bm=b.slice(0,7),n=(m,l)=>BULAN[+m.slice(5)-1].slice(0,l),yr=a.slice(0,4)==b.slice(0,4),y=yr&&a.slice(0,4)==today.slice(0,4)?'':' '+b.slice(0,4);
+  if(a==am+'-01'&&b==monthRange(bm).to)return am==bm?n(am)+y:yr&&am.slice(5)=='01'&&bm.slice(5)=='12'?a.slice(0,4):`${n(am,3)}${yr?'':' '+a.slice(0,4)}–${n(bm,3)}${y}`;
+  return a==b?`${+a.slice(8)} ${n(am,3)}${y}`:am==bm?`${+a.slice(8)}–${+b.slice(8)} ${n(am,3)}${y}`:`${+a.slice(8)} ${n(am,3)}${yr?'':' '+a.slice(0,4)} – ${+b.slice(8)} ${n(bm,3)}${y}`}
  /* ---- dialog pemilih ---- */
  let monthOnly=false;
  function open(mo){
@@ -74,7 +78,7 @@ const Period=(()=>{
   setRange('custom',f,t);done()};
  ACTS.percmp=b=>{cmp=b.dataset.v;try{localStorage.setItem('mizan-cmp',cmp)}catch{}done()};
  document.addEventListener('change',e=>{if(e.target.id=='permonth'&&e.target.value){P.kind='month';P.id='m0';month=e.target.value;done()}});
- return{P,range,curRange,label,brief,inR,inPeriod,shift,preset,cmpRange,cmpLabel,spanMonths,open,addDays,parse,iso,diff,monthRange,short,shiftMonth,
+ return{P,range,curRange,label,brief,inR,inPeriod,shift,preset,cmpRange,cmpLabel,rangeLabel,sameDay,custom:(a,b)=>setRange('custom',a,b),open,addDays,parse,iso,diff,monthRange,short,shiftMonth,
   get cmp(){return cmp},isMonth:()=>P.kind=='month',
   txs:()=>newest(db.tx.filter(inPeriod))};
 })();
