@@ -235,6 +235,17 @@
   </form>
 </dialog>
 
+<dialog id="tagdlg">
+  <form id="tagform">
+    <div class="h"><h2>Ubah tag</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Nama tag<input id="tagname" maxlength="24" autocomplete="off" autocapitalize="none" required></label>
+    <p class="muted" id="taginfo"></p>
+    <p class="err" id="tagerr" role="alert"></p>
+    <button class="primary">Simpan</button>
+    <button type="button" class="soft neg" data-act="tagdel" style="width:100%;margin-top:8px">Hapus tag</button>
+  </form>
+</dialog>
+
 <dialog id="cpdlg" aria-label="Pemilih warna">
   <form id="cpform">
     <div class="h"><h2>Pilih warna</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>

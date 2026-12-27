@@ -397,6 +397,7 @@ button[disabled]{opacity:.45;pointer-events:none}
 .row:has(.tgs){border-radius:21px}
 .tagbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 10px}.tagbar::-webkit-scrollbar{display:none}
 .tagbar .chip{flex:none;background:var(--p);color:var(--t)}.tagbar .chip.on{background:var(--k);color:var(--on)}
+.tagedit{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;background:var(--card);color:var(--link);font-weight:600}.tagedit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tagsug{margin:8px 0 0}.tagsug:empty{display:none}
 .duel{margin-top:8px}
 .bacts{margin-top:10px;align-items:center}

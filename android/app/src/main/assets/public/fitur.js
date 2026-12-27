@@ -227,8 +227,11 @@ const Launch=(()=>{
 })();
 
 /* ===== Form catat: tombol angka disembunyikan selama keyboard HP dipakai mengetik ===== */
-$('#form').addEventListener('focusin',e=>$('#form').classList.toggle('typing',['note','tags','catq2'].includes(e.target.id)));
-$('#form').addEventListener('focusout',e=>{if(!e.relatedTarget)$('#form').classList.remove('typing')});
+// Tombol angka baru dimunculkan lagi setelah ketukan selesai: kalau tata letak bergeser di tengah ketukan, ketukan pada saran tag hilang.
+// Saat mengubah catatan (editing), tombol angka hanya muncul bila Nominal diketuk, supaya Catatan dan Tag tidak tertutup.
+const TYPING=['note','tags','catq2'];
+$('#form').addEventListener('focusin',e=>{const id=e.target.id;if(TYPING.includes(id))$('#form').classList.add('typing');else if(id=='amt')$('#form').classList.remove('typing')});
+$('#form').addEventListener('focusout',()=>setTimeout(()=>{if(!editing&&!TYPING.includes(document.activeElement?.id))$('#form').classList.remove('typing')},250));
 // Area status bar tembus di puncak halaman (cahaya biru), lalu tertutup begitu digulir.
 addEventListener('scroll',()=>$('#statusbg').classList.toggle('on',scrollY>6),{passive:true});
 
