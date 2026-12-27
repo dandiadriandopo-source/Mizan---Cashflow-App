@@ -83,10 +83,21 @@ function goalCard(compact){const g=goalStatus(month);
 function goalHistory(){const out=[];let d=new Date(+month.slice(0,4),+month.slice(5)-1,1);
  for(let i=0;i<6;i++){const m=`${d.getFullYear()}-${p2(d.getMonth()+1)}`,g=goalStatus(m);if(g&&g.st!='future'){const x=goalText(g,m);out.push(`<div class="row"><div class="d"><b>${monthLabel(m)}</b><span>${rp(g.net)} dari ${rp(g.tg)}</span></div><span class="a ${x.c}">${g.st=='ok'?'Tercapai':g.st=='miss'?'Meleset '+rp(g.gap):'Berjalan'}</span></div>`)}d.setMonth(d.getMonth()-1)}
  return out.length?card('Riwayat target (6 bulan sampai '+monthLabel(month)+')',out.join(''),'','wide'):''}
+// Kartu target dengan lingkaran progres. Tanpa target: ajakan mengaturnya.
+function goalHero(){const g=goalStatus(month);if(!g)return goalCard(false);
+ const x=goalText(g,month),p=Math.max(0,Math.min(100,g.net/g.tg*100)),C=2*Math.PI*52;
+ return`<section class="ghero wide"><div class="ring"><svg viewBox="0 0 124 124" role="img" aria-label="${Math.round(p)} persen target tercapai"><circle cx="62" cy="62" r="52"/>${p?`<circle class="on" cx="62" cy="62" r="52" stroke-dasharray="${p/100*C} ${C}" transform="rotate(-90 62 62)"/>`:''}</svg><b>${Math.round(p)}%</b></div>
+ <div class="gd"><small>Target ${monthLabel(month)}</small><b class="n" ${fit(rp(g.tg))}>${rp(g.tg)}</b><span>Tertabung ${rp(g.net)}</span><span>${x.t}</span>${x.sub?`<span>${x.sub}</span>`:''}</div><button type="button" class="gedit" data-act="goal" aria-label="Ubah target">${svg(ICON.pen)}</button></section>`}
+function saveBars(){const l=[5,4,3,2,1,0].map(i=>{const m=Period.shiftMonth(month,-i);return{m,v:netSave(m)}}),hi=Math.max(1,...l.map(x=>x.v));
+ return l.some(x=>x.v)?card('Nabung per bulan',`<div class="vbars sb">${l.map(x=>`<div class="vb ${x.m==month?'on':''}"><small>${x.v<0?'-':''}${rpShort(Math.abs(x.v))}</small><span class="col"><i style="height:${Math.max(3,Math.max(0,x.v)/hi*100)}%"></i></span><em>${BULAN[+x.m.slice(5)-1].slice(0,3)}</em></div>`).join('')}</div>`,'','wide'):''}
 function saveView(){const all=savingsTotal(),l=inMonth().filter(t=>saveOf(t));
- return`<div class="grid"><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="c hero"><small>Total tabungan (semua bulan)</small><b class="n">${rp(all)}</b></div><div class="c"><small>Nabung bersih bulan ini</small><b class="n">${rp(netSaved(l))}</b></div></div>
- ${goalCard(false)}${goalHistory()}
- ${card('Riwayat tabungan bulan ini',rows(l)+(wallets().length&&!saveWallets().length?'<p class="muted" style="margin:12px 0 0">Punya rekening khusus tabungan? Tandai sebagai <b>Dompet tabungan</b> di menu Dompet, supaya transfer ke sana dihitung menabung.</p>':''),'<div class="acts"><button class="soft" data-add="withdraw">Tarik</button><button class="add" data-add="save">+ Nabung</button></div>','wide')}</div>`}
+ return`<div class="grid"><section class="hero2 wide"><small>Total tabungan</small><div class="hv"><b class="n big" ${fit(rp(all))}>${rp(all)}</b></div><div class="hs"><span>Nabung bersih ${esc(monthLabel(month))}</span><b class="n ${netSaved(l)<0?'neg':'pos'}">${rp(netSaved(l))}</b></div></section>
+ ${goalHero()}
+ <div class="two wide"><button class="inv" data-add="save">${svg(ICON.plus)}Nabung</button><button class="soft big" data-add="withdraw">Tarik</button></div>
+ ${saveBars()}
+ ${sec('Riwayat bulan ini',l.length?rows(l):'<div class="empty">Belum ada catatan tabungan di bulan ini.</div>')}
+ ${wallets().length&&!saveWallets().length?'<p class="muted wide" style="margin:0 4px">Punya rekening khusus tabungan? Tandai sebagai <b>Dompet tabungan</b> di menu Dompet, supaya transfer ke sana dihitung menabung.</p>':''}
+ ${goalHistory()}</div>`}
 ACTS.goal=()=>{const cur=goalFor(month);$('#goalamt').value=cur?cur.toLocaleString('id-ID'):'';$('#goalerr').textContent='';
  $('#goalhint').textContent=`Berlaku mulai ${monthLabel(month)} dan seterusnya. Bulan sebelumnya tidak berubah.`;$('#goalclear').hidden=!cur;$('#goaldlg').showModal()};
 FORMS.goalform=()=>{const amt=+$('#goalamt').value.replace(/\D/g,'');if(!amt)return $('#goalerr').textContent='Isi nominal target lebih dari 0.';
@@ -181,8 +192,7 @@ window.__mizanBack=()=>{
  const ds=[...document.querySelectorAll('dialog[open]')];
  if(ds.length){const d=ds[ds.length-1];if(d.id=='busy')$('#cancel').click();else d.close();return true}
  if($('#fabmenu').classList.contains('on')){closeFab();return true}
- if(['set','rec','bill','fav','alert','about','priv','bud','wal'].includes(view)){view='pref';render();return true}
- if(view=='inbox'){view='home';render();return true}
+ if(SUBS.includes(view)){view=prevMain;render();return true}
  if(view!='home'){view='home';render();return true}
  return false};
 new MutationObserver(()=>{const e=$('#vstatus');if(e&&e.textContent=='memeriksa…')Voice.status().then(t=>{const x=$('#vstatus');if(x)x.textContent=t})}).observe($('#view'),{childList:true});
@@ -211,6 +221,12 @@ const Launch=(()=>{
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  return{check};
 })();
+
+/* ===== Form catat: tombol angka disembunyikan selama keyboard HP dipakai mengetik ===== */
+$('#form').addEventListener('focusin',e=>$('#form').classList.toggle('typing',['note','tags','catq2'].includes(e.target.id)));
+$('#form').addEventListener('focusout',e=>{if(!e.relatedTarget)$('#form').classList.remove('typing')});
+// Area status bar tembus di puncak halaman (cahaya biru), lalu tertutup begitu digulir.
+addEventListener('scroll',()=>$('#statusbg').classList.toggle('on',scrollY>6),{passive:true});
 
 /* ===== Boot ===== */
 for(const[k,v]of[['cam','cam'],['gal','gal'],['pen','pen'],['rec','rec'],['mic','mic']])$('#ic-'+k).innerHTML=svg(ICON[v]);

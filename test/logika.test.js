@@ -17,7 +17,7 @@ test('terbaru dulu di hari yang sama; mengubah catatan tidak mengubah urutan',()
  const a=app({tx:['a','b','c'].map(i=>T(i,'expense',1000,D))},'',on(D));eq(a.run('Period.txs().map(t=>t.id)'),['c','b','a']);
  a.run('(open_(db.tx[0]),FORMS.form(),1)');eq(a.run('Period.txs().map(t=>t.id)'),['c','b','a'])});
 test('daftar panjang bisa dimuat lagi',()=>{
- const a=app({tx:Array.from({length:130},(_,i)=>T('t'+i,'expense',1000,D))},'',on(D)),n=()=>a.run('txRes().split("class=\\"row\\"").length-1');
+ const a=app({tx:Array.from({length:130},(_,i)=>T('t'+i,'expense',1000,D))},'',on(D)),n=()=>a.run('txRes().split("class=\\"row txr\\"").length-1');
  eq(n(),100);eq(a.run('txRes().includes("30 belum tampil")'),true);a.run('(ACTS.txmore(),1)');eq(n(),130)});
 test('pembanding: bulan berjalan sampai tanggal yang sama, bulan lampau penuh, tahun kabisat tidak bergeser',()=>{
  const cmp=(now,mode,s='')=>app({tx:[]},'',on(now,{ls:{'mizan-cmp':mode}})).run(`(${s||'1'},Period.cmpRange())`);
@@ -122,3 +122,10 @@ test('favorit: sekali ketuk mencatat hari ini, bisa dibatalkan, dan data rusak d
  eq(a.run('valid(db)'),true);eq(a.run('valid({...db,favs:[{...db.favs[0],amt:0}]})'),false);eq(a.run('valid({...db,favs:undefined})'),true);
  a.run('(openFav(),1)');a.type('favamt','5000');a.run('($("#favname").value="Parkir",$("#favcat").value="c5",FORMS.favform(),1)');
  eq(a.run('favs().map(f=>[f.name,f.amt,f.cat,f.w])'),[['Kopi',18000,'c0','hilang'],['Parkir',5000,'c5','w1']])});
+test('statistik: batang harian, mingguan, dan bulanan menjumlah pengeluaran saja',()=>{
+ const a=app({tx:[T('a','expense',100,'2026-12-03'),T('b','expense',50,'2026-12-05'),T('c','income',999,'2026-12-05'),T('d','expense',30,'2026-11-30')]},'',on('2026-12-05')),v=t=>a.run(`(d=>[d.b.map(x=>x.v),d.at])(statData("${t}"))`);
+ eq(v('week'),[[150,0,0,0,0],0]);eq(v('day'),[[0,30,0,0,100,0,50],6]);eq(v('month'),[[0,0,0,0,30,150],5]);
+ a.run('(Period.shift(-10),1)');eq(a.run('statData("week").b.map(x=>x.label)'),['1–7','8–14','15–21','22–28'])});
+test('daftar transaksi dikelompokkan per minggu dengan jumlah bersih, transfer tidak dihitung',()=>{
+ const a=app({wallets:W(0),tx:[T('a','expense',100,'2026-12-03'),T('b','income',400,'2026-12-05'),{...T('t','transfer',999,'2026-12-05'),w:'w1',w2:'w2'},T('c','expense',70,'2026-12-09')]},'',on('2026-12-05')),h=a.run('txRes()');
+ eq([...h.matchAll(/<h2>(.*?)<\/h2>(?:<span>(.*?)<\/span>)?/g)].map(m=>[m[1],m[2]]),[['8–14 Des','-Rp70'],['Minggu ini','+Rp300']])});

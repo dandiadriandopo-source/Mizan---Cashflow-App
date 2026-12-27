@@ -49,7 +49,7 @@ const Auto=(()=>{
   else if(a=='home')page('home');
   else if(a=='budget'){now();page('bud')}
   else if(a=='limit'){now();page('bud','Batas harian')}
-  else if(a=='cash'){now();page('home','Cash flow')}
+  else if(a=='cash'){now();page('stat','Cash flow')}
   else if(a=='goal'){now();page('save')}
   else if(a=='bills')page('bill');
   else if(a=='payday')page('pref','Hari gajian');
@@ -99,5 +99,5 @@ const Auto=(()=>{
    ${st.canPin?`<div class="acts" style="flex-wrap:wrap">${KINDS.map(([k,l])=>`<button class="soft" data-act="widgetpin" data-v="${k}">+ ${l}</button>`).join('')}</div>`:'<p class="muted">Tekan lama layar utama HP, pilih Widget, lalu cari Mizan.</p>'}
    <label class="chk" style="margin-top:14px"><input type="checkbox" ${showAmt()?'checked':''} data-act="autoamt" aria-label="Tampilkan nominal di widget dan notifikasi"><span>Tampilkan nominal di widget dan notifikasi<small>Widget terlihat oleh siapa pun yang memegang HP saat tidak terkunci, tanpa PIN Mizan. Kalau dimatikan, angkanya diganti titik. Ikon mata di widget Total saldo menyembunyikannya sementara.</small></span></label>`);
  }
- return{sync,start,banner,settingsHtml,state,go};
+ return{openScan,sync,start,banner,settingsHtml,state,go};
 })();

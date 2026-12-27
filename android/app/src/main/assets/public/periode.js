@@ -4,7 +4,7 @@
 const Period=(()=>{
  const ls=(k,d)=>{try{return localStorage.getItem(k)||d}catch{return d}};
  const P={kind:'month',from:'',to:'',id:'m0'};
- let cmp=ls('mizan-cmp','off');            // off | prev | yoy
+ let cmp=ls('mizan-cmp','prev');            // off | prev | yoy
  const iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
  const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
  const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
@@ -27,6 +27,11 @@ const Period=(()=>{
  function label(){
   if(P.kind=='month')return monthLabel(month);
   const r=range();return P.id=='all'?'Semua data':`${short(r.from)} – ${short(r.to)}`;
+ }
+ // Label pendek untuk kepala halaman: "Des 2026", "3 bulan terakhir", atau "1 Okt – 27 Des".
+ function brief(mo){
+  if(mo||P.kind=='month')return BULAN[+month.slice(5)-1].slice(0,3)+' '+month.slice(0,4);
+  const p=PRESETS.find(x=>x[0]==P.id);if(p)return p[1];const y=P.from.slice(0,4)==P.to.slice(0,4);return y?`${short(P.from).slice(0,-5)} – ${short(P.to).slice(0,-5)}`:`${short(P.from)} – ${short(P.to)}`;
  }
  const inR=(t,r)=>t.date>=r.from&&t.date<=r.to;
  const inPeriod=t=>inR(t,range());
@@ -69,7 +74,7 @@ const Period=(()=>{
   setRange('custom',f,t);done()};
  ACTS.percmp=b=>{cmp=b.dataset.v;try{localStorage.setItem('mizan-cmp',cmp)}catch{}done()};
  document.addEventListener('change',e=>{if(e.target.id=='permonth'&&e.target.value){P.kind='month';P.id='m0';month=e.target.value;done()}});
- return{P,range,curRange,label,inR,inPeriod,shift,preset,cmpRange,cmpLabel,spanMonths,open,addDays,parse,iso,diff,monthRange,short,shiftMonth,
+ return{P,range,curRange,label,brief,inR,inPeriod,shift,preset,cmpRange,cmpLabel,spanMonths,open,addDays,parse,iso,diff,monthRange,short,shiftMonth,
   get cmp(){return cmp},isMonth:()=>P.kind=='month',
   txs:()=>newest(db.tx.filter(inPeriod))};
 })();

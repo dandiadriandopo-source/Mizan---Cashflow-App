@@ -52,16 +52,19 @@ const money=n=>`<span class="${n<0?'neg':''}">${rp(n)}</span>`;
 function walletStrip(){
  const ws=wallets();
  if(!ws.length)return db.tx.length>=3?card('Dompet','<div class="empty">Pisahkan uangmu per dompet (Cash, Bank, GoPay) dan lihat saldo masing-masing.<br><button class="primary" data-view="wal">Atur dompet</button></div>','','wide'):'';
- return card('Dompet',`<div class="wtot"><small>Total saldo</small><b class="n">${money(totalBalance())}</b></div><div class="wstrip">${ws.map(w=>`<div class="wtile" style="--c:${w.color}"><i></i><small>${esc(w.name)}</small><b>${money(balance(w.id))}</b></div>`).join('')}</div>`,`<button class="ibtn" data-act="info" data-v="saldo" aria-label="Penjelasan saldo">${svg(ICON.info)}</button><button class="soft sm" data-view="wal">Kelola</button>`,'wide');
+ return card('Dompet',`<div class="wstrip">${ws.map(w=>`<div class="wtile" style="--c:${w.color}"><i></i><small>${esc(w.name)}</small><b>${money(balance(w.id))}</b></div>`).join('')}</div>`,`<button class="ibtn" data-act="info" data-v="saldo" aria-label="Penjelasan saldo">${svg(ICON.info)}</button><button class="soft sm" data-view="wal">Kelola</button>`,'wide');
 }
 function walView(){
  const ws=wallets(),SEEDS=['Cash','Bank','GoPay','OVO','DANA','ShopeePay'];
- return`<div class="stack">${card('Dompet & saldo',ws.length?`<div class="wtot big"><small>Total saldo</small><b class="n">${money(totalBalance())}</b></div>
-  ${ws.map((w,i)=>`<div class="brow"><div class="rt"><div class="d"><b><i class="dot" style="background:${w.color}"></i>${esc(w.name)}${i==0?' <em class="tag">Utama</em>':''}${w.save?' <em class="tag">Tabungan</em>':''}</b><span>Saldo ${rp(balance(w.id))}</span></div><button class="soft sm" data-act="waledit" data-id="${w.id}">Atur</button></div></div>`).join('')}
-  <div class="acts" style="margin-top:12px"><button class="soft" data-act="trfnew" ${ws.length<2?'disabled title="Butuh minimal 2 dompet"':''}>Pindahkan saldo</button><button class="add" data-act="walnew">+ Dompet</button></div>
-  <p class="muted" style="margin:12px 0 0">Transaksi lama yang belum punya dompet dihitung ke dompet <b>Utama</b>. Ubah lewat mengedit transaksinya, atau jadikan dompet lain sebagai utama di menu Atur.</p>`
-  :`<p class="muted" style="margin:0 0 10px">Buat dompet untuk melihat saldo per akun. Pilih salah satu untuk mulai:</p><div class="chips">${SEEDS.map(s=>`<button type="button" class="chip pick" data-act="walseed" data-v="${s}">${s}</button>`).join('')}</div><button class="soft" data-act="walnew" style="margin-top:6px">Dompet lain…</button>`,'')}
- ${ws.length?card('Transfer terakhir',rows(newest(db.tx.filter(t=>t.type=='transfer')).slice(0,5))):''}</div>`;
+ if(!ws.length)return`<div class="stack">${card('Dompet & saldo',`<p class="muted" style="margin:0 0 10px">Buat dompet untuk melihat saldo per akun. Pilih salah satu untuk mulai:</p><div class="chips">${SEEDS.map(s=>`<button type="button" class="chip pick" data-act="walseed" data-v="${s}">${s}</button>`).join('')}</div><button class="soft" data-act="walnew" style="margin-top:6px">Dompet lain…</button>`)}</div>`;
+ const ic=w=>svg(ICON[w.save?'save':/bank|bca|bri|bni|mandiri|bsi|jago|sea|cimb|blu|permata/i.test(w.name)?'bank':/gopay|ovo|dana|pay|linkaja/i.test(w.name)?'phone':/cash|tunai|kas/i.test(w.name)?'cash':'wallet']);
+ const tile=(w,i)=>`<button type="button" class="wt ${i==0?'main':''} ${w.save?'sv':''}" data-act="waledit" data-id="${w.id}" aria-label="Atur dompet ${esc(w.name)}, saldo ${rp(balance(w.id))}"><span class="wn"><i class="ri">${ic(w)}</i>${esc(w.name)}${i==0?'<em class="tag">Utama</em>':''}${w.save?'<em class="tag">Tabungan</em>':''}</span><b class="n" ${fit(rp(balance(w.id)))}>${money(balance(w.id))}</b><i class="wdot" style="background:${w.color}"></i></button>`;
+ const tr=newest(db.tx.filter(t=>t.type=='transfer')).slice(0,5);
+ return`<div class="stack"><section class="hero2 mid"><small>Total saldo</small><div class="hv"><b class="n big" ${fit(rp(totalBalance()))}>${money(totalBalance())}</b></div></section>
+ <div class="wgrid">${ws.map(tile).join('')}<button type="button" class="wt new" data-act="walnew">${svg(ICON.plus)}Tambah dompet</button></div>
+ <button class="inv" data-act="trfnew" ${ws.length<2?'disabled':''}>${svg(ICON.swap)}Pindahkan saldo</button>
+ ${tr.length?sec('Transfer terakhir',rows(tr)):''}
+ <p class="muted" style="margin:0 4px">Ketuk dompet untuk mengatur nama, saldo, atau warnanya. Transaksi lama yang belum punya dompet dihitung ke dompet <b>Utama</b>.</p></div>`;
 }
 let walEdit=null,walMode='init';
 // Isi kolom saldo sebagai angka, termasuk minus. null = belum diisi.

@@ -34,7 +34,7 @@ function catData(r){
  if(restN==1)keep.push(all.find(x=>!keep.includes(x)));else if(restN)keep.push({id:'_rest',v:rest,name:`Lainnya (${restN})`,color:'#9aa3b2'});
  return{all,list:keep,total};
 }
-const delta=(cur,prev,upGood)=>{if(!(prev>0))return'';const c=(cur-prev)/prev*100;if(!isFinite(c))return'';const good=upGood?c>=0:c<=0;return`<em class="dl ${good?'g':'b'}">${c>=0?'▲':'▼'}${Math.abs(Math.round(c))}%</em>`};
+const delta=(cur,prev,upGood)=>{if(!(prev>0))return'';const c=(cur-prev)/prev*100;if(!isFinite(c))return'';if(!Math.round(c))return'<em class="dl">Tetap</em>';const good=upGood?c>=0:c<=0;return`<em class="dl ${good?'g':'b'}">${c>=0?'▲':'▼'}${Math.abs(Math.round(c))}%</em>`};
 
 /* ---------- kartu: arus kas ---------- */
 const CFMODES=[['line','Saldo'],['bars','Batang'],['cum','Kumulatif'],['heat','Kalender']];
