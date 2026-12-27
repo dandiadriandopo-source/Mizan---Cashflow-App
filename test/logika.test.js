@@ -122,10 +122,25 @@ test('favorit: sekali ketuk mencatat hari ini, bisa dibatalkan, dan data rusak d
  eq(a.run('valid(db)'),true);eq(a.run('valid({...db,favs:[{...db.favs[0],amt:0}]})'),false);eq(a.run('valid({...db,favs:undefined})'),true);
  a.run('(openFav(),1)');a.type('favamt','5000');a.run('($("#favname").value="Parkir",$("#favcat").value="c5",FORMS.favform(),1)');
  eq(a.run('favs().map(f=>[f.name,f.amt,f.cat,f.w])'),[['Kopi',18000,'c0','hilang'],['Parkir',5000,'c5','w1']])});
-test('statistik: batang harian, mingguan, dan bulanan menjumlah pengeluaran saja',()=>{
- const a=app({tx:[T('a','expense',100,'2026-12-03'),T('b','expense',50,'2026-12-05'),T('c','income',999,'2026-12-05'),T('d','expense',30,'2026-11-30')]},'',on('2026-12-05')),v=t=>a.run(`(d=>[d.b.map(x=>x.v),d.at])(statData("${t}"))`);
- eq(v('week'),[[150,0,0,0,0],0]);eq(v('day'),[[0,30,0,0,100,0,50],6]);eq(v('month'),[[0,0,0,0,30,150],5]);
- a.run('(Period.shift(-10),1)');eq(a.run('statData("week").b.map(x=>x.label)'),['1–7','8–14','15–21','22–28'])});
+test('statistik: Minggu, Bulan, 3 Bulan, Tahun menjumlah pengeluaran dan saldo di akhir tiap batang',()=>{
+ const a=app({wallets:W(1000),tx:[T('a','expense',100,'2026-12-03'),T('b','expense',50,'2026-12-05'),T('c','income',999,'2026-12-05'),T('d','expense',30,'2026-11-30'),T('e','expense',7,'2026-12-20')]},'',on('2026-12-05')),v=(t,k='v')=>a.run(`(ST.tab="${t}",d=statData(),[d.b.map(x=>x.${k}),d.at])`);
+ eq(v('week'),[[30,0,0,100,0,50,0],5]);eq(v('month'),[[150,0,7,0,0],0]);eq(v('q'),[[0,30,157],2]);eq(v('year'),[[0,0,0,0,0,0,0,0,0,0,30,157],11]);
+ eq(v('week','bal')[0],[970,970,970,870,870,1819,null]);eq(a.run('[d.start,d.avg]'),[1000,30]);   // hari yang belum terjadi tidak ikut rata-rata
+ a.run('(ST.tab="month",ACTS.stgeser({dataset:{v:-1}}),1)');eq(a.run('[statRange(),statPrev().prev]'),[{from:'2026-11-01',to:'2026-11-30'},{from:'2026-10-01',to:'2026-10-31'}]);
+ a.run('(ACTS.stgeser({dataset:{v:1}}),1)');eq(a.run('[ST.at,statPrev().prev]'),['',{from:'2026-11-01',to:'2026-11-05'}]);
+ a.run('(ACTS.stgeser({dataset:{v:1}}),1)');eq(a.run('statRange().to'),'2026-12-31');
+ eq(a.run('[1,2,40,299,300,301,1234567].map(niceMax)'),[1.5,3,45,300,300,450,1500000]);
+ eq(a.run('[["2026-11-01","2026-11-30"],["2026-07-01","2026-09-30"],["2025-01-01","2025-12-31"],["2026-11-01","2026-11-27"],["2025-12-29","2026-01-04"]].map(x=>Period.rangeLabel(...x))'),['November','Jul–Sep','2025','1–27 Nov','29 Des 2025 – 4 Jan 2026'])});
+test('pemilih warna: kode warna bolak-balik tanpa bergeser',()=>{const a=app({tx:[]},'',on(D));
+ eq(a.run('Array.from({length:5000},(_,i)=>"#"+(i*3355).toString(16).padStart(6,"0")).filter(x=>Warna.toHex(Warna.from(x))!=x)'),[]);eq(a.run('["#ffffff","#2563eb","#ffc861"].map(Warna.ink)'),['#10131c','#fff','#10131c'])});
+test('warna dari pemilih dipakai saat menyimpan dompet, dan batal tidak mengubahnya',()=>{
+ const a=app({wallets:W(0),tx:[]},'',on(D)),pick=v=>a.run(`(ACTS.colpick($("#walcolor")),ACTS.cpsw({dataset:{v:"${v}"}}),1)`);
+ a.run('(openWal(wal("w1")),$("#walcolor").id="walcolor",$("#walcolor").dataset={name:"walname",v:"Dompet baru",ic:"wallet"},1)');
+ pick('#ec6cb9');eq(a.get('#walcolor').value,'#2563eb');a.run('(FORMS.cpform(),render(),FORMS.walform(),1)');eq(a.run('db.wallets[0].color'),'#ec6cb9');
+ a.run('(openWal(wal("w1")),1)');pick('#84cc16');a.run('(ACTS.cpundo(),FORMS.cpform(),FORMS.walform(),1)');eq(a.run('db.wallets[0].color'),'#ec6cb9')});
+test('ringkasan anggaran: memakai batas total, atau jumlah batas kategori kalau total belum diatur',()=>{
+ const tx=[T('a','expense',900,D),{...T('b','expense',300,D),cat:'c5'}],b=[{cat:'c0',from:'2026-12',amt:1000}],s=x=>app({tx,budgets:x},'',on(D)).run('(x=>x&&[x.b,x.sp,x.left,x.lv,x.total])(budSum("2026-12"))');
+ eq(s([]),null);eq(s(b),[1000,900,100,'warn',false]);eq(s([...b,{cat:'_all',from:'2026-12',amt:1000}]),[1000,1200,-200,'over',true])});
 test('daftar transaksi dikelompokkan per minggu dengan jumlah bersih, transfer tidak dihitung',()=>{
  const a=app({wallets:W(0),tx:[T('a','expense',100,'2026-12-03'),T('b','income',400,'2026-12-05'),{...T('t','transfer',999,'2026-12-05'),w:'w1',w2:'w2'},T('c','expense',70,'2026-12-09')]},'',on('2026-12-05')),h=a.run('txRes()');
  eq([...h.matchAll(/<h2>(.*?)<\/h2>(?:<span>(.*?)<\/span>)?/g)].map(m=>[m[1],m[2]]),[['8–14 Des','-Rp70'],['Minggu ini','+Rp300']])});

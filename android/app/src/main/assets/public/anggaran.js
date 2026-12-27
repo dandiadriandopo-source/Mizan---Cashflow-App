@@ -1,28 +1,46 @@
-// Mizan - Anggaran per kategori. Data: db.budgets=[{cat:'c0'|'_all', from:'YYYY-MM', amt}]
+// Mizan - Kategori dan anggaran dalam satu halaman. Data: db.budgets=[{cat:'c0'|'_all', from:'YYYY-MM', amt}]
 // Riwayat per bulan (seperti target tabungan): mengubah anggaran hanya berlaku dari bulan itu ke depan; amt 0 = dihapus mulai bulan itu.
 const budList=()=>[...(db.budgets||[])].sort((a,b)=>a.from.localeCompare(b.from));
 function budgetFor(cat,m){let a=null;for(const x of budList())if(x.cat==cat&&x.from<=m)a=x;return a&&a.amt>0?a.amt:null}
 const spentOf=(cat,m)=>db.tx.reduce((s,t)=>t.type=='expense'&&t.date.startsWith(m)&&(cat=='_all'||t.cat==cat)?s+t.amt:s,0);
 function budStat(cat,m){const b=budgetFor(cat,m);if(!b)return null;const sp=spentOf(cat,m),p=sp/b;return{cat,b,sp,p,lv:p>=1?'over':p>=.8?'warn':'ok',left:b-sp}}
 const budName=k=>k=='_all'?'Total pengeluaran':catOf(k).name;
-function budText(s,m){
- if(s.left<0)return`Lewat ${rp(-s.left)}`;
- let t=`Sisa ${rp(s.left)}`;
- if(m==today.slice(0,7)){const[y,n]=m.split('-').map(Number),d=new Date(y,n,0).getDate()-new Date().getDate()+1;if(d>0&&s.left>0)t+=` · ±${rp(Math.floor(s.left/d))}/hari`}
+const budText=s=>s.left<0?`Lewat ${rp(-s.left)}`:`Sisa ${rp(s.left)}`;
+// Sisa batas dibagi hari yang tersisa. Hanya untuk bulan berjalan.
+function budDaily(s,m){
+ let t='';
+ if(m==today.slice(0,7)){const[y,n]=m.split('-').map(Number),d=new Date(y,n,0).getDate()-new Date().getDate()+1;if(d>0&&s.left>0)t=`Masih bisa sekitar ${rp(Math.floor(s.left/d))} per hari`}
  return t}
-function budRow(s,m,manage){
- const col=s.cat=='_all'?'var(--b)':catOf(s.cat).color;
- return`<div class="brow"><div class="rt"><div class="d"><b><i class="dot" style="background:${col}"></i>${esc(budName(s.cat))}</b><span>${rp(s.sp)} dari ${rp(s.b)}</span></div>${manage?`<button class="soft sm" data-act="budset" data-id="${s.cat}">Ubah</button>`:''}</div>
- <div class="track"><i class="${s.lv}" style="width:${Math.min(100,s.p*100)}%"></i></div>
- <div class="gl"><span class="${s.lv}">${budText(s,m)}</span><span>${Math.round(s.p*100)}%</span></div></div>`}
-function budView(){const m=month,tot=budStat('_all',m);
- const withB=db.cats.map(c=>budStat(c.id,m)).filter(Boolean).sort((a,b)=>b.p-a.p);
- const none=db.cats.filter(c=>!budgetFor(c.id,m));
- return`<div class="stack">${card('Anggaran '+monthLabel(m),`<p class="muted" style="margin:0 0 4px">Batasi pengeluaran tiap kategori. Kamu akan diberi tahu saat mencapai 80% dan 100%. Mengubah anggaran hanya berlaku dari bulan ini ke depan.</p>
-  ${tot?budRow(tot,m,true):`<div class="brow"><div class="rt"><div class="d"><b>Total pengeluaran</b><span>Belum ada batas total</span></div><button class="soft sm" data-act="budset" data-id="_all">Atur</button></div></div>`}
-  ${withB.map(s=>budRow(s,m,true)).join('')}${budgetGapNote()}`)}
-  ${dayLimitCard()}
-  ${none.length?card('Belum punya anggaran',none.map(c=>`<div class="row"><div class="d"><b><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</b><span>Terpakai ${rp(spentOf(c.id,m))} bulan ini</span></div><button data-act="budset" data-id="${c.id}">Atur</button></div>`).join('')):''}</div>`}
+// Gabungan seluruh batas bulan m: batas total kalau diatur, kalau tidak jumlah batas per kategori.
+function budSum(m){
+ const l=db.cats.map(c=>budStat(c.id,m)).filter(Boolean),t=budStat('_all',m);if(!t&&!l.length)return null;
+ const b=t?t.b:l.reduce((s,x)=>s+x.b,0),sp=t?t.sp:l.reduce((s,x)=>s+x.sp,0),p=sp/b;
+ return{b,sp,p,left:b-sp,lv:p>=1?'over':p>=.8?'warn':'ok',total:!!t,l}}
+const budHead=x=>`<div class="budh"><span><b class="n" ${fit(rp(Math.abs(x.left)))}>${rp(Math.abs(x.left))}</b> <small>${x.left<0?'lewat':'tersisa'}</small></span><b>${Math.round(x.p*100)}%</b></div><span class="cb"><i class="${x.lv}" style="width:${Math.min(100,x.p*100)}%"></i></span>`;
+// Bagian Anggaran di Beranda.
+function budHome(){
+ const x=budSum(month),n=k=>x.l.filter(s=>s.lv==k).length;
+ return`<section class="sec wide">${secHead('tag','Anggaran',`<button class="lk" data-view="bud">Atur</button>`)}${x?`<button type="button" class="c budc" data-view="bud">${budHead(x)}${x.l.length?`<span class="budl"><span><i class="ok"></i>Aman <b>${n('ok')}</b></span><span><i class="warn"></i>Hampir habis <b>${n('warn')}</b></span><span><i class="over"></i>Lewat <b>${n('over')}</b></span></span>`:''}</button>${budgetGapNote()}`
+  :'<div class="c empty">Belum ada anggaran bulan ini. Batasi pengeluaran supaya tidak kebablasan.<br><button class="primary" data-view="bud">Atur anggaran</button></div>'}</section>`}
+/* ---------- halaman Kategori dan anggaran ---------- */
+let katOpen='',catq='';
+const catIco=(c,cls='')=>`<i class="ci ${cls}" style="background:${c.color};color:${Warna.ink(c.color)}">${svg(ICON[catIcon(c)])}</i>`;
+function katList(){
+ const m=month,q=catq.trim().toLowerCase(),l=db.cats.filter(c=>!q||(c.name+','+kwOf(c)).toLowerCase().includes(q)).map(c=>({c,sp:spentOf(c.id,m),s:budStat(c.id,m)})).sort((a,b)=>!!b.s-!!a.s||b.sp-a.sp);
+ if(!l.length)return'<div class="empty">Tidak ada kategori yang cocok.</div>';
+ const line=(t,v,at)=>`<button type="button" class="kd" ${at}><span>${t}</span><b>${v}</b>${svg(ICON.pen)}</button>`;
+ return l.map(({c,s,sp})=>{const on=katOpen==c.id,kw=splitKw(kwOf(c));
+  return`<div class="kat"><button type="button" class="kh" data-act="kat" data-id="${c.id}" aria-expanded="${on}">${catIco(c)}<span class="kb"><span class="kl"><b>${esc(c.name)}</b><b class="n">${rp(sp)}</b></span><span class="cb"><i style="width:${s?Math.min(100,s.p*100):0}%;background:${c.color}"></i></span><span class="kl sm">${s?`<span class="${s.lv}">${budText(s)}</span><span>batas ${rp(s.b)}</span>`:'<span>Belum ada batas</span>'}</span></span></button>
+  ${on?`<div class="kx">${s&&budDaily(s,m)?`<p class="muted">${budDaily(s,m)}</p>`:''}${line('Batas per bulan',s?rp(s.b):'Atur',`data-act="budset" data-id="${c.id}"`)}${line('Warna',`<i class="sw" style="background:${c.color}"></i>${c.color.slice(1).toUpperCase()}`,`data-act="catcolor" data-id="${c.id}"`)}${line('Nama dan kata kunci',kw.length?esc(kw.slice(0,3).join(', '))+(kw.length>3?` +${kw.length-3}`:''):'Ubah',`data-act="catedit" data-id="${c.id}"`)}</div>`:''}</div>`}).join('')}
+function budView(){const m=month,x=budSum(m);
+ return`<div class="stack"><section class="c">${x?budHead(x):`<div class="budh"><span><b>Belum ada batas</b></span></div>`}
+  <div class="budf"><span>${x?`${rp(x.sp)} terpakai dari ${rp(x.b)}${budDaily(x,m)?`. ${budDaily(x,m)}.`:''}`:`Terpakai ${rp(spentOf('_all',m))} bulan ini`}</span><button type="button" class="lk" data-act="budset" data-id="_all">${x?.total?'Ubah batas total':'Atur batas total'}</button></div>${budgetGapNote()}</section>
+  <section class="c katc"><div class="h"><h2>Kategori</h2><button type="button" class="soft sm" data-act="catnew">${svg(ICON.plus)}Tambah</button></div>
+  ${db.cats.length>8?`<div class="search">${svg(ICON.search)}<input type="search" id="catq" placeholder="Cari kategori atau kata kunci..." value="${esc(catq)}" aria-label="Cari kategori" autocomplete="off"></div>`:''}<div id="catlist">${katList()}</div>
+  <button type="button" class="lk" data-act="catpalette">Bedakan warna semua kategori</button></section>
+  <p class="muted" style="margin:0 4px">Ketuk kategori untuk mengatur batas, warna, dan namanya. Kamu diberi tahu saat pengeluaran mencapai 80% dan 100% dari batas. Mengubah batas berlaku dari bulan ini ke depan.</p>
+  ${dayLimitCard()}</div>`}
+ACTS.kat=b=>{katOpen=katOpen==b.dataset.id?'':b.dataset.id;$('#catlist').innerHTML=katList()};
 // Sisa anggaran yang belum terpakai dibanding uang di dompet sampai akhir bulan. Hanya peringatan; diam kalau dompet belum diisi.
 function budgetGap(){
  if(!wallets().length||!(wallets().some(w=>w.init)||db.tx.some(t=>t.type=='income')))return null;
@@ -30,11 +48,6 @@ function budgetGap(){
  return plan>0&&plan>have?{plan,have,gap:plan-have}:null}
 function budgetGapNote(){const g=month==today.slice(0,7)&&budgetGap();
  return g?`<p class="err" role="alert" style="margin:10px 0 0">Sisa anggaran ${rp(g.plan)}, tetapi saldo dompet ${upcoming()?'sampai akhir bulan ':''}${rp(g.have)}. Kurang ${rp(g.gap)} kalau semua anggaran terpakai. Abaikan kalau masih ada pemasukan bulan ini.</p>`:''}
-function budgetCard(){
- if(!(db.budgets||[]).some(x=>x.amt>0))return card('Anggaran per kategori','<div class="empty">Batasi pengeluaran tiap kategori supaya tidak kebablasan.<br><button class="primary" data-view="bud">Atur anggaran</button></div>','','wide');
- const m=month,items=['_all',...db.cats.map(c=>c.id)].map(k=>budStat(k,m)).filter(Boolean).sort((a,b)=>b.p-a.p).slice(0,3);
- if(!items.length)return'';
- return card('Anggaran bulan ini',items.map(s=>budRow(s,m,false)).join('')+budgetGapNote(),'<button class="soft sm" data-view="bud">Kelola</button>','wide')}
 let budCat=null;
 ACTS.budset=b=>{budCat=b.dataset.id;const cur=budgetFor(budCat,month);
  $('#budtitle').textContent='Anggaran: '+budName(budCat);$('#budamt').value=cur?cur.toLocaleString('id-ID'):'';$('#buderr').textContent='';

@@ -104,27 +104,31 @@ FORMS.goalform=()=>{const amt=+$('#goalamt').value.replace(/\D/g,'');if(!amt)ret
  db.goals=(db.goals||[]).filter(g=>g.from!=month).concat({from:month,amt});persist();$('#goaldlg').close();render();toast('Target tabungan disimpan')};
 ACTS.goalclear=()=>{if(!confirm(`Hapus target mulai ${monthLabel(month)}?`))return;db.goals=(db.goals||[]).filter(g=>g.from!=month).concat({from:month,amt:0});persist();$('#goaldlg').close();render()};
 
-/* ===== Kategori: cari + ubah (nama, warna, kata kunci) ===== */
-let catq='',ceId=null,ceKw=[];
+/* ===== Kategori: tambah + ubah (nama, warna, kata kunci). Daftarnya ada di anggaran.js ===== */
+let ceId=null,ceKw=[];
 const splitKw=s=>[...new Set(s.split(/[,\n]/).map(x=>x.toLowerCase().replace(/\s+/g,' ').trim()).filter(Boolean))];
-function catList(){const q=catq.trim().toLowerCase(),l=db.cats.filter(c=>!q||(c.name+','+kwOf(c)).toLowerCase().includes(q));
- return l.length?l.map(c=>{const k=splitKw(kwOf(c));return`<div class="row"><div class="d"><b><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</b><span>${k.length?esc(k.slice(0,4).join(', '))+(k.length>4?` +${k.length-4}`:''):'Belum ada kata kunci'}</span></div><button data-act="catedit" data-id="${c.id}">Ubah</button><button data-delcat="${c.id}" aria-label="Hapus kategori ${esc(c.name)}">✕</button></div>`}).join(''):'<div class="empty">Tidak ada kategori yang cocok.</div>'}
-function setView(){return`<div class="stack">${card('Kategori pengeluaran',`<form class="inline" id="catform"><input type="color" id="ccolor" value="${PALETTE[db.cats.length%PALETTE.length]}" aria-label="Warna kategori"><input id="cname" placeholder="Nama kategori baru" maxlength="40" aria-label="Nama kategori baru" required><button class="add">Tambah</button></form>
- <div class="acts" style="margin-top:10px"><button type="button" class="soft" data-act="catpalette">Pakai palet warna baru</button></div>
- <div class="search" style="margin-top:12px">${svg(ICON.search)}<input type="search" id="catq" placeholder="Cari kategori atau kata kunci..." value="${esc(catq)}" aria-label="Cari kategori" autocomplete="off"></div><div id="catlist">${catList()}</div>`)}</div>`}
 function drawChips(){$('#cechips').innerHTML=ceKw.length?ceKw.map((k,i)=>`<span class="chip">${esc(k)}<button type="button" data-act="kwdel" data-i="${i}" aria-label="Hapus ${esc(k)}">✕</button></span>`).join(''):'<span class="muted">Belum ada kata kunci.</span>'}
 function addKw(){const n=splitKw($('#cekw').value);if(n.length){ceKw=[...new Set([...ceKw,...n])];drawChips()}$('#cekw').value=''}
-ACTS.catedit=b=>{const c=db.cats.find(x=>x.id==b.dataset.id);if(!c)return;ceId=c.id;ceKw=splitKw(kwOf(c));
- $('#cename').value=c.name;$('#cecolor').value=c.color;$('#cekw').value='';$('#ceerr').textContent='';$('#cereset').hidden=!(c.id in KW);drawChips();$('#catdlg').showModal()};
+// Warna kategori baru: warna palet pertama yang belum dipakai.
+const freeColor=()=>PALETTE.find(p=>!db.cats.some(c=>c.color.toLowerCase()==p))||PALETTE[db.cats.length%PALETTE.length];
+function openCat(c){ceId=c?.id||null;ceKw=c?splitKw(kwOf(c)):[];
+ $('#cetitle').textContent=c?'Ubah kategori':'Kategori baru';$('#cename').value=c?.name||'';Warna.put('cecolor',c?.color||freeColor());$('#cecolor').dataset.ic=c?catIcon(c):'tag';
+ $('#cekw').value='';$('#ceerr').textContent='';$('#cereset').hidden=!(c&&c.id in KW);$('#cedel').hidden=!c;$('#cedel').dataset.delcat=c?.id||'';drawChips();$('#catdlg').showModal()}
+ACTS.catnew=()=>openCat(null);
+ACTS.catedit=b=>{const c=db.cats.find(x=>x.id==b.dataset.id);if(c)openCat(c)};
+ACTS.catcolor=b=>{const c=db.cats.find(x=>x.id==b.dataset.id);if(!c)return;
+ const put=x=>{const k=db.cats.find(y=>y.id==c.id);if(!k)return;k.color=x;persist();render()},old=c.color;
+ Warna.open(old,c.name,catIcon(c),x=>{put(x);toast(`Warna ${c.name} disimpan`,()=>put(old),'ok')})};
 ACTS.catpalette=()=>{if(!confirm('Ganti warna semua kategori dengan palet baru yang lebih beragam? Nama dan datamu tidak berubah, hanya warnanya.'))return;db.cats.forEach((c,i)=>{c.color=PALETTE[i%PALETTE.length]});persist();render();toast('Palet warna baru dipakai',null,'ok')};
 ACTS.kwadd=addKw;
 ACTS.kwdel=b=>{ceKw.splice(+b.dataset.i,1);drawChips()};
 ACTS.kwreset=()=>{ceKw=splitKw(KW[ceId]||'');drawChips()};
 document.addEventListener('keydown',e=>{if(e.target.id=='cekw'&&(e.key=='Enter'||e.key==',')){e.preventDefault();addKw()}});
-FORMS.catedit=()=>{const c=db.cats.find(x=>x.id==ceId);if(!c)return;const n=$('#cename').value.trim();if(!n)return $('#ceerr').textContent='Nama tidak boleh kosong.';
- addKw();c.name=n.slice(0,40);c.color=$('#cecolor').value;c.kw=ceKw.join(',');persist();$('#catdlg').close();render();toast('Kategori disimpan')};
-FORMS.catform=()=>{const n=$('#cname').value.trim();if(!n)return;db.cats.push({id:uid(),name:n,color:$('#ccolor').value});persist();render()};
-document.addEventListener('input',e=>{if(e.target.id=='catq'){catq=e.target.value;$('#catlist').innerHTML=catList()}});
+FORMS.catedit=()=>{const old=db.cats.find(x=>x.id==ceId),n=$('#cename').value.trim().slice(0,40);if(!n)return $('#ceerr').textContent='Nama tidak boleh kosong.';
+ if(db.cats.some(x=>x!=old&&x.name.toLowerCase()==n.toLowerCase()))return $('#ceerr').textContent='Nama kategori sudah dipakai.';
+ addKw();const c=old||{id:uid()};c.name=n;c.color=$('#cecolor').value;c.kw=ceKw.join(',');if(!old)db.cats.push(c);
+ persist();$('#catdlg').close();katOpen=c.id;catq='';render();toast(old?'Kategori disimpan':'Kategori ditambahkan',null,'ok')};
+document.addEventListener('input',e=>{if(e.target.id=='catq'){catq=e.target.value;$('#catlist').innerHTML=katList()}});
 
 /* ===== Ukuran tulisan ===== */
 const FSK='mizan-fs';
@@ -165,7 +169,7 @@ document.addEventListener('change',e=>{if(e.target.id=='nsound')ACTS.nplay()});
 /* ===== Setelan ===== */
 const menuRow=(ic,label,attr)=>`<button class="mrow" ${attr}><i class="ic">${svg(ICON[ic])}</i><span>${label}</span><i class="chev">${svg(ICON.chev)}</i></button>`;
 function prefView(){const t=themePref(),r=db.rem||[],n=notif(),fs=getFs();return`<div class="stack">
- ${card('Kelola',menuRow('tag','Kategori dan kata kunci','data-view="set"')+menuRow('wallet','Dompet & saldo','data-view="wal"')+menuRow('inbox',`Usulan dari notifikasi${Inbox.count()?' ('+Inbox.count()+')':''}`,'data-view="inbox"')+menuRow('budget','Anggaran per kategori','data-view="bud"')+menuRow('bill','Tagihan & cicilan','data-view="bill"')+menuRow('rec','Transaksi berulang','data-view="rec"')+menuRow('star','Favorit sekali ketuk','data-view="fav"')+menuRow('bell',`Peringatan pengeluaran${Alerts.count()?' ('+Alerts.count()+')':''}`,'data-view="alert"')+menuRow('lock','Kebijakan privasi','data-view="priv"')+menuRow('info','Tentang aplikasi','data-view="about"'))}
+ ${card('Kelola',menuRow('tag','Kategori dan anggaran','data-view="bud"')+menuRow('wallet','Dompet & saldo','data-view="wal"')+menuRow('inbox',`Usulan dari notifikasi${Inbox.count()?' ('+Inbox.count()+')':''}`,'data-view="inbox"')+menuRow('budget','Anggaran per kategori','data-view="bud"')+menuRow('bill','Tagihan & cicilan','data-view="bill"')+menuRow('rec','Transaksi berulang','data-view="rec"')+menuRow('star','Favorit sekali ketuk','data-view="fav"')+menuRow('bell',`Peringatan pengeluaran${Alerts.count()?' ('+Alerts.count()+')':''}`,'data-view="alert"')+menuRow('lock','Kebijakan privasi','data-view="priv"')+menuRow('info','Tentang aplikasi','data-view="about"'))}
  ${card('Tampilan',`<div class="seg theme">${[['system','Ikut HP'],['light','Terang'],['dark','Gelap']].map(([k,v])=>`<button data-act="theme" data-v="${k}" class="${t==k?'on':''}">${v}</button>`).join('')}</div>`)}
  ${card('Ukuran tulisan',`<div class="fsrow"><span class="muted">A</span><input type="range" id="fs" min="80" max="160" step="5" value="${Math.round(fs*100)}" aria-label="Ukuran tulisan"><span style="font-size:1.4em" class="muted">A</span></div>
   <div class="seg" style="margin-top:10px">${[[.9,'Kecil'],[1,'Normal'],[1.15,'Besar'],[1.3,'Sangat besar']].map(([v,l])=>`<button data-act="fs" data-v="${v}" class="${Math.abs(fs-v)<.01?'on':''}">${l}</button>`).join('')}</div>

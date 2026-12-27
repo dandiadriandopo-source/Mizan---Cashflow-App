@@ -1,7 +1,7 @@
 // Mizan v1.2 - inti: penyimpanan, dashboard, transaksi, scan. Fitur tambahan ada di fitur.js (dimuat setelah file ini).
 const $=s=>document.querySelector(s);
 const KEY='dompetku-v1';
-const DEF=[['Makan & minum','#2563eb'],['Transportasi','#0b3d91'],['Tagihan','#3b78f0'],['Belanja','#6e9af2'],['Hiburan','#e8747c'],['Lainnya','#a9c4e6']].map(([name,color],i)=>({id:'c'+i,name,color}));
+const DEF=[['Makan & minum','#3b82f6'],['Transportasi','#14b8a6'],['Tagihan','#8b6cf6'],['Belanja','#f59e0b'],['Hiburan','#ec6cb9'],['Lainnya','#94a3b8']].map(([name,color],i)=>({id:'c'+i,name,color}));
 const fresh=()=>({cats:structuredClone(DEF),tx:[]});
 let db=fresh();
 // Penyimpanan: IndexedDB. Data lama di localStorage dipindahkan otomatis saat pertama buka.
@@ -49,8 +49,8 @@ let today=todayStr();
 const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const monthLabel=m=>{const[y,n]=m.split('-');return BULAN[n-1]+' '+y};
 let month=today.slice(0,7), view='home', filter='', txq='', txCat='', editing=null, type='expense', catPh=false;
-const VIEWS={home:'Beranda',stat:'Statistik',tx:'Transaksi',save:'Tabungan',bud:'Anggaran',wal:'Dompet',set:'Kategori',rec:'Berulang',pref:'Setelan'};
-const TITLES={home:'Beranda',stat:'Statistik',tx:'Transaksi',save:'Tabungan',set:'Kategori',rec:'Transaksi berulang',bill:'Tagihan & cicilan',fav:'Favorit',alert:'Peringatan pengeluaran',bud:'Anggaran',wal:'Dompet',inbox:'Usulan notifikasi',pref:'Setelan',about:'Tentang aplikasi',priv:'Kebijakan privasi'};
+const VIEWS={home:'Beranda',stat:'Statistik',tx:'Transaksi',save:'Tabungan',bud:'Kategori',wal:'Dompet',rec:'Berulang',pref:'Setelan'};
+const TITLES={home:'Beranda',stat:'Statistik',tx:'Transaksi',save:'Tabungan',rec:'Transaksi berulang',bill:'Tagihan & cicilan',fav:'Favorit',alert:'Peringatan pengeluaran',bud:'Kategori dan anggaran',wal:'Dompet',inbox:'Usulan notifikasi',pref:'Setelan',about:'Tentang aplikasi',priv:'Kebijakan privasi'};
 const ACTS={}, FORMS={}; // fitur.js mengisi ini
 // Terbaru dulu: menurut tanggal, lalu urutan dicatat (db.tx selalu ditambah di belakang).
 const newest=l=>[...l].reverse().sort((a,b)=>b.date.localeCompare(a.date));
@@ -129,7 +129,9 @@ function rows(l,q){return l.length?l.map(t=>{
  const tf=t.type=='transfer',kind=t.type=='expense'?catOf(t.cat).name:TYPES()[t.type],plus=t.type=='income'||t.type=='withdraw';
  const wn=tf||linked(t)?(tf||t.type=='save'?[tf?t.w:walOf(t),t.w2]:[t.w2,walOf(t)]).map(i=>wal(i)?.name||'?').join(' → '):wallets().length>1?wal(walOf(t))?.name||'':'';
  const name=tf?t.note||wn:t.note||kind,sub=[dayName(t.date),!tf||t.note?wn:'',t.note||tf?kind:'',t.auto?'otomatis':t.rid&&t.occ?'jadwal berulang':'',t.part?'sebagian':''].filter(Boolean).join(' · ');
- return`<div class="row txr"><i class="ri">${svg(ICON[txIcon(t)])}</i><div class="d"><b>${esc(name)}</b><span>${esc(sub)}</span>${tagLine(t)}</div><span class="a ${plus?'pos':''}">${tf?'':plus?'+':'-'}${rp(t.amt)}</span><button type="button" class="rhit" data-edit="${t.id}" aria-label="Ubah ${esc(name)}, ${rp(t.amt)}"></button></div>`}).join(''):q?`<div class="empty">Tidak ada transaksi yang cocok dengan “${esc(q)}”.</div>`:'<div class="empty">Belum ada catatan.<br><button class="primary" data-add>+ Catat sekarang</button></div>'}
+ return`<div class="row txr">${t.type=='expense'?catIco(catOf(t.cat)):`<i class="ci k-${t.type}">${svg(ICON[txIcon(t)])}</i>`}<div class="d"><b>${esc(name)}</b><span>${esc(sub)}</span>${tagLine(t)}</div><span class="a ${plus?'pos':''}">${tf?'':plus?'+':'-'}${rp(t.amt)}</span><button type="button" class="rhit" data-edit="${t.id}" aria-label="Ubah ${esc(name)}, ${rp(t.amt)}"></button></div>`}).join(''):q?`<div class="empty">Tidak ada transaksi yang cocok dengan “${esc(q)}”.</div>`:'<div class="empty">Belum ada catatan.<br><button class="primary" data-add>+ Catat sekarang</button></div>'}
+// Kepala bagian di Beranda: ikon bulat, judul, dan tautan di kanan.
+const secHead=(ic,t,extra='')=>`<div class="h sh"><i class="si">${svg(ICON[ic])}</i>${t.startsWith('<')?t:`<h2>${t}</h2>`}${extra}</div>`;
 const sec=(t,body,extra='')=>`<section class="sec wide"><div class="h"><h2>${t}</h2>${extra}</div><div class="list">${body}</div></section>`;
 // Sembunyikan nominal di Beranda (tombol mata). Hanya tampilan, datanya tidak berubah.
 // Panjang nominal untuk CSS: angka panjang mengecil supaya tidak terpotong ke baris baru.
@@ -137,27 +139,23 @@ const fit=s=>`style="--n:${String(s).length}"`;
 const hidden_=()=>{try{return localStorage.getItem('mizan-hide')=='1'}catch{return false}};
 ACTS.eye=()=>{try{localStorage.setItem('mizan-hide',hidden_()?'0':'1')}catch{}render()};
 ACTS.bell=()=>{view=Inbox.count()?'inbox':'alert';render();scrollTo(0,0)};
-// Kartu biru di Beranda: sisa anggaran total, kalau belum ada pakai target tabungan, kalau belum ada juga ajakan mengatur.
-function focusCard(sv){
- const box=(v,t,n,p,s)=>`<button type="button" class="fcard" data-view="${v}"><span>${t}<b class="n" ${fit(n)}>${n}</b></span><span>${p===null?'':`<i class="fbar"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></i>`}<small>${s}</small></span></button>`;
- if(!Period.isMonth())return box('save','Nabung bersih',rp(sv),null,'Pada periode ini');
- const b=budStat('_all',month);if(b)return box('bud',b.left<0?'Anggaran lewat':'Sisa anggaran',rp(Math.abs(b.left)),b.p*100,`${Math.round(b.p*100)}% dari ${rpShort(b.b)} terpakai`);
- const g=goalStatus(month);if(g)return box('save','Target tabungan',rp(g.tg),g.net/g.tg*100,g.gap>0?`Kurang ${rp(g.gap)}`:'Tercapai');
- return box('bud','Anggaran','Belum diatur',null,'Ketuk untuk membatasi pengeluaran bulanan')}
 function home(){
- const l=Period.txs(),inc=sum(l,'income'),exp=sum(l,'expense'),sv=netSaved(l),cf=inc-exp-sv;
- const hasW=wallets().length>0,tb=hasW?totalBalance():0,cr=Period.cmpRange(),pl=cr?flowTx(cr):null,cl=cr?flowTx(Period.curRange()):null,up=hasW?upcoming():0,pinc=pl?sumT(pl,'income'):0,pexp=pl?sumT(pl,'expense'):0,single=Period.isMonth(),hd=hidden_();
- const act=(ic,t,at)=>`<button type="button" class="qa" ${at}><i>${svg(ICON[ic])}</i>${t}</button>`;
+ const l=Period.txs(),inc=sum(l,'income'),exp=sum(l,'expense'),sv=netSaved(l),cf=inc-exp-sv,single=Period.isMonth(),hd=hidden_(),hasW=wallets().length>0,now=single&&month==today.slice(0,7);
+ const r=Period.range(),tb=hasW?totalBalance():cf,up=hasW?upcoming():0,end=r.to<today?r.to:today,ch=hasW&&r.from<=today?totalBalance(end)-totalBalance(Period.addDays(r.from,-1)):null;
+ const cr=Period.cmpRange(),pl=cr?db.tx.filter(t=>Period.inR(t,cr)):[],pi=sum(pl,'income'),pe=sum(pl,'expense'),ps=netSaved(pl),cn=cr?Period.rangeLabel(cr.from,cr.to):'';
+ const tile=(ic,t,k,v,p,at)=>`<button type="button" class="tl4 ${k=='ex'?'on':''}" ${at}><span class="tt">${svg(ICON[ic])}${t}</span><b class="n" ${fit(rp(v))} data-kpi="${k}" data-v="${v}">${rp(v)}</b>${cr?`<small>${cn} <span class="n">${rp(p)}</span></small>`:''}</button>`;
  return`<div class="grid home ${hd?'sembunyi':''}"><section class="hero2 wide"><div class="hl"><small>${hasW?'Total saldo':'Arus kas '+esc(Period.label())}</small><button type="button" class="ibtn" data-act="info" data-v="${hasW?'saldo':'arus'}" aria-label="Penjelasan">${svg(ICON.info)}</button></div>
- <div class="hv"><b class="n big" ${fit(rp(hasW?tb:cf))} data-kpi="${hasW?'bal':'cf'}" data-v="${hasW?tb:cf}">${rp(hasW?tb:cf)}</b><button type="button" class="rbtn" data-act="eye" aria-pressed="${hd}" aria-label="${hd?'Tampilkan':'Sembunyikan'} nominal">${svg(ICON[hd?'eyeoff':'eye'])}</button></div>
- <div class="hs"><button type="button" class="hp" data-act="peropen">${hasW?'Arus kas ':''}${esc(Period.brief())}${svg(ICON.down)}</button>${hasW?`<b class="n ${cf<0?'neg':'pos'}" data-kpi="cf" data-v="${cf}">${rp(cf)}</b>`:''}<button type="button" class="hw" data-view="wal">${hasW?wallets().length+' dompet':'Buat dompet'}${svg(ICON.chev)}</button></div>
- ${up||sv?`<div class="chips2">${up?`<span class="chipw">Akan datang <b>${rp(up)}</b></span>`:''}${sv?`<span class="chipw">Nabung bersih <b data-kpi="sv" data-v="${sv}">${rp(sv)}</b></span>`:''}</div>`:''}</section>
- <div class="qas wide">${act('into','Masuk','data-add="income"')}${act('out','Keluar','data-add="expense"')}${act('swap','Transfer',wallets().length>1?'data-act="trfnew"':'data-view="wal"')}${act('mic','Suara','data-act="voice"')}</div>
- <div class="bento wide">${focusCard(sv)}<div class="c k2"><small>Pemasukan${pl?delta(sumT(cl,'income'),pinc,true):''}</small><b class="n" ${fit(rp(inc))} data-kpi="in" data-v="${inc}">${rp(inc)}</b></div><div class="c k2"><small>Pengeluaran${pl?delta(sumT(cl,'expense'),pexp,false):''}</small><b class="n" ${fit(rp(exp))} data-kpi="ex" data-v="${exp}">${rp(exp)}</b></div></div>
+ <div class="hv"><b class="n big" ${fit(rp(tb))} data-kpi="${hasW?'bal':'cf0'}" data-v="${tb}">${rp(tb)}</b><button type="button" class="ibtn eye" data-act="eye" aria-pressed="${hd}" aria-label="${hd?'Tampilkan':'Sembunyikan'} nominal">${svg(ICON[hd?'eyeoff':'eye'])}</button></div>
+ <div class="hs">${ch===null?'':`<span class="${ch<0?'neg':'pos'}">${ch<0?'Turun':ch?'Naik':'Tetap'}${ch?` <b class="n">${rp(Math.abs(ch))}</b>`:''} ${now?'bulan ini':esc(Period.rangeLabel(r.from,end))}</span>`}<button type="button" class="hw" data-view="wal">${hasW?wallets().length+' dompet':'Buat dompet'}${svg(ICON.chev)}</button></div>
+ ${up?`<div class="chips2"><span class="chipw">Akan datang <b>${rp(up)}</b></span></div>`:''}</section>
+ <section class="sec wide">${secHead('stat',`<button type="button" class="hp" data-act="peropen" aria-label="Pilih periode, sekarang ${esc(Period.label())}"><h2>${esc(single?BULAN[+month.slice(5)-1]+(month.slice(0,4)==today.slice(0,4)?'':' '+month.slice(0,4)):Period.brief())}</h2>${svg(ICON.down)}</button>`,'<button class="lk" data-act="statgo">Lihat grafik</button>')}
+ <div class="tl4s">${tile('out','Keluar','ex',exp,pe,'data-act="txgo" data-v="expense"')}${tile('into','Masuk','in',inc,pi,'data-act="txgo" data-v="income"')}${tile('save','Ditabung','sv',sv,ps,'data-view="save"')}${tile('wallet','Arus kas','cf',cf,pi-pe-ps,'data-act="info" data-v="arus"')}</div></section>
+ ${single?budHome():''}
  ${autoCard()}${Inbox.card()}
- ${sec('Transaksi terbaru',rows(l.slice(0,4)),'<button class="lk" data-view="tx">Lihat semua</button>')}
- ${favCard()}${backupBanner()}${Auto.banner()}${Alerts.card()}${single&&month==today.slice(0,7)?dayLimitCard(true):''}${billCard()}${walletStrip()}
- ${single?goalCard(true)+budgetCard()+pendingCard():''}</div>`}
+ <section class="sec wide">${secHead('tx','Transaksi terbaru','<button class="lk" data-view="tx">Lihat semua</button>')}<div class="list">${rows(l.slice(0,4))}</div></section>
+ ${favCard()}${backupBanner()}${Auto.banner()}${Alerts.card()}${now?dayLimitCard(true):''}${billCard()}${walletStrip()}
+ ${single?goalCard(true)+pendingCard():''}</div>`}
+ACTS.txgo=b=>{filter=b.dataset.v;txCat='';view='tx';render();scrollTo(0,0)};
 // Transaksi + pencarian (mencari di semua bulan kalau kolom cari diisi)
 function hay(t){const[y,m,d]=t.date.split('-');return[t.type=='expense'?catOf(t.cat).name:'',TYPES()[t.type],t.note||'',t.amt,t.amt.toLocaleString('id-ID'),t.date,`${d}/${m}/${y}`,BULAN[+m-1],...(t.tags||[]).map(x=>'#'+x)].join(' ').toLowerCase()}
 let txMax=100;
@@ -179,7 +177,7 @@ function txGroups(l,q){
  return[...g.values()].filter(x=>x.l.length).map(x=>`<section class="wk"><div class="wkh"><h2>${label(x.k)}</h2>${x.s?`<span>${x.s>0?'+':''}${rp(x.s)}</span>`:''}</div><div class="list">${rows(x.l)}</div></section>`).join('')}
 const TXF=[['','Semua'],['income','Masuk'],['expense','Keluar'],['save','Nabung'],['withdraw','Tarik'],['transfer','Transfer']];
 function txView(){return`<div class="txv">${txCat?`<div class="chips"><span class="chip">Kategori: ${esc(catOf(txCat).name)}<button type="button" data-act="txcatclear" aria-label="Hapus filter kategori">✕</button></span></div>`:''}<div class="search">${svg(ICON.search)}<input type="search" id="txq" placeholder="Cari catatan, kategori, nominal, tanggal..." value="${esc(txq)}" aria-label="Cari transaksi" autocomplete="off"></div>${tagBar()}<div class="fchips" role="group" aria-label="Jenis transaksi">${TXF.map(([k,v])=>`<button type="button" data-filter="${k}" aria-pressed="${filter==k}" class="${filter==k?'on':''}">${v}</button>`).join('')}</div><div id="txres">${txRes()}</div></div>`}
-function aboutView(){return`<div class="stack"><section class="c about"><img src="logo.png" alt="Logo Mizan" width="96" height="96"><h3>Mizan</h3><small>Versi 2.0.0</small>
+function aboutView(){return`<div class="stack"><section class="c about"><img src="logo.png" alt="Logo Mizan" width="96" height="96"><h3>Mizan</h3><small>Versi 2.1.0</small>
  <p>Mizan berarti timbangan atau keseimbangan. Aplikasi ini membantu kamu mencatat pemasukan, pengeluaran, dan tabungan, termasuk dari scan bukti bayar. Semua data tersimpan di HP kamu.</p>
  <p>Developer</p><a class="add" href="https://instagram.com/dedaneevaca" target="_blank" rel="noopener">Instagram @dedaneevaca</a>
  <div class="acts" style="justify-content:center;margin-top:16px"><button class="soft" data-view="priv">Kebijakan privasi</button><button class="soft" data-view="pref">Kembali</button></div></section></div>`}
@@ -189,14 +187,14 @@ function themePref(){try{const t=localStorage.getItem('mizan-theme');return['lig
 const darkMq=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(t=themePref()){const d=t=='dark'||(t=='system'&&darkMq.matches);
  document.documentElement.dataset.theme=d?'dark':'light';
- document.querySelector('meta[name=theme-color]').content=d?'#070b1a':'#eff3fc';
+ document.querySelector('meta[name=theme-color]').content=d?'#060a18':'#eff3fc';
  if(native())window.Capacitor.nativePromise('SystemBars','setStyle',{style:d?'DARK':'LIGHT'}).catch(()=>{})}
 darkMq.addEventListener('change',()=>applyTheme());
 ACTS.theme=b=>{try{localStorage.setItem('mizan-theme',b.dataset.v)}catch{}applyTheme(b.dataset.v);Auto.sync();render()};
 
 // Navigasi: teks di desktop, tab bawah berikon + tombol logo di tengah di HP
 // Halaman anak kembali ke halaman utama tempat ia dibuka.
-const SUBS=['set','rec','bill','fav','alert','about','priv','bud','wal','inbox'];
+const SUBS=['rec','bill','fav','alert','about','priv','bud','wal','inbox'];
 let prevMain='home';
 function drawNav(){
  $('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-view="${k}" class="${view==k||(['about','priv','bill','fav','alert'].includes(view)&&k=='pref')?'on':''}">${v}</button>`).join('');
@@ -212,12 +210,12 @@ function tweenNums(){
   const step=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=rp(Math.round(from+(to-from)*e));if(p<1&&el.isConnected)requestAnimationFrame(step);else if(el.isConnected)el.textContent=rp(to)};
   requestAnimationFrame(step)})}
 function render(){closeFab();if(!SUBS.includes(view))prevMain=view;document.body.dataset.view=view;
- $('#perlbl').textContent=Period.brief(['save','bud'].includes(view));$('#belldot').hidden=!(Inbox.count()+Alerts.count());$('#title').textContent=TITLES[view];
+ $('#perlbl').textContent=view=='bud'&&month.slice(0,4)==today.slice(0,4)?Period.brief(1).slice(0,3):Period.brief(['save','bud'].includes(view));$('#belldot').hidden=!(Inbox.count()+Alerts.count());$('#title').textContent=TITLES[view];
  const bar=['home','stat','tx','save','bud'].includes(view);
- $('#cta').hidden=!bar;document.querySelector('.month').hidden=!bar;$('#back').hidden=!SUBS.includes(view)&&view!='pref';$('#back').dataset.view=view=='pref'?'home':prevMain;$('#back').innerHTML=svg(ICON.back);$('#back').setAttribute('aria-label','Kembali ke '+TITLES[$('#back').dataset.view]);
+ $('#cta').hidden=!bar;document.querySelector('.month').hidden=!bar||view=='stat';$('#back').hidden=!SUBS.includes(view)&&view!='pref';$('#back').dataset.view=view=='pref'?'home':prevMain;$('#back').innerHTML=svg(ICON.back);$('#back').setAttribute('aria-label','Kembali ke '+TITLES[$('#back').dataset.view]);
  drawNav();
  const pk=Period.label(),fresh=view!=lastView||pk!=lastMonth;lastView=view;lastMonth=pk;if(fresh)txMax=100;
- const v=$('#view');v.innerHTML=({home,stat:statView,tx:txView,save:saveView,set:setView,rec:recView,bill:billView,fav:favView,alert:Alerts.view,bud:budView,wal:walView,inbox:Inbox.view,pref:prefView,about:aboutView,priv:privView}[view])();
+ const v=$('#view');v.innerHTML=({home,stat:statView,tx:txView,save:saveView,rec:recView,bill:billView,fav:favView,alert:Alerts.view,bud:budView,wal:walView,inbox:Inbox.view,pref:prefView,about:aboutView,priv:privView}[view])();
  v.classList.remove('enter');if(fresh&&!reduced()){void v.offsetWidth;v.classList.add('enter')}
  chart();if(fresh)$('#chart')?.classList.add('anim');tweenNums();
  if(window.Voice)Voice.sync()}
@@ -295,7 +293,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-act
  else if(D.edit){const t=db.tx.find(x=>x.id==D.edit);if(t)t.type=='transfer'?openTransfer(t):open_(t)}
  else if(D.del){if(confirm('Hapus catatan ini?')){db.tx=db.tx.filter(t=>t.id!=D.del);persist();render()}}
  else if('scan' in D){AppLock.holdOff(180);$('#scanfile').value='';$('#scanfile').click()}
- else if(D.delcat){if(db.cats.length<2)return alert('Minimal harus ada satu kategori.');if(db.tx.some(t=>t.type=='expense'&&t.cat==D.delcat))return alert('Kategori ini masih dipakai di transaksi. Pindahkan atau hapus transaksinya dulu.');if((db.rec||[]).some(r=>r.type=='expense'&&r.cat==D.delcat))return alert('Kategori ini masih dipakai di transaksi berulang. Ubah dulu transaksi berulangnya.');if((db.favs||[]).some(f=>f.type=='expense'&&f.cat==D.delcat))return alert('Kategori ini masih dipakai di favorit. Ubah dulu favoritnya.');if((db.bills||[]).some(b=>b.cat==D.delcat))return alert('Kategori ini masih dipakai di tagihan. Ubah dulu tagihannya.');if(confirm('Hapus kategori ini?')){db.cats=db.cats.filter(c=>c.id!=D.delcat);db.budgets=(db.budgets||[]).filter(x=>x.cat!=D.delcat);persist();render()}}
+ else if(D.delcat){if(db.cats.length<2)return alert('Minimal harus ada satu kategori.');if(db.tx.some(t=>t.type=='expense'&&t.cat==D.delcat))return alert('Kategori ini masih dipakai di transaksi. Pindahkan atau hapus transaksinya dulu.');if((db.rec||[]).some(r=>r.type=='expense'&&r.cat==D.delcat))return alert('Kategori ini masih dipakai di transaksi berulang. Ubah dulu transaksi berulangnya.');if((db.favs||[]).some(f=>f.type=='expense'&&f.cat==D.delcat))return alert('Kategori ini masih dipakai di favorit. Ubah dulu favoritnya.');if((db.bills||[]).some(b=>b.cat==D.delcat))return alert('Kategori ini masih dipakai di tagihan. Ubah dulu tagihannya.');if(confirm('Hapus kategori ini?')){db.cats=db.cats.filter(c=>c.id!=D.delcat);db.budgets=(db.budgets||[]).filter(x=>x.cat!=D.delcat);$('#catdlg').close();persist();render()}}
  else if(b.id=='export'){if(native())return nativeExport();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`mizan-backup-${today}.json`;a.click();Backup.mark('unduh manual');setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
  else if(b.id=='import'){AppLock.holdOff(180);$('#file').value='';$('#file').click()}
  else if(b.id=='demo'){if(!inMonth().length||confirm('Bulan ini sudah ada data. Tetap tambahkan data contoh?')){demo();persist();view='home';render()}}

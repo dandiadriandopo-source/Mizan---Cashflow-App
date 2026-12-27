@@ -49,7 +49,7 @@ const Auto=(()=>{
   else if(a=='home')page('home');
   else if(a=='budget'){now();page('bud')}
   else if(a=='limit'){now();page('bud','Batas harian')}
-  else if(a=='cash'){now();page('stat','Cash flow')}
+  else if(a=='cash'){now();statGo()}
   else if(a=='goal'){now();page('save')}
   else if(a=='bills')page('bill');
   else if(a=='payday')page('pref','Hari gajian');
