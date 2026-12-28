@@ -14,6 +14,12 @@ Konteks:
 - Desain: #2563eb, latar #eff3fc (terang) / #060a18 (gelap), kartu radius 20px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah (jangan dipindah, permintaan pemilik) yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
+Belum dirilis, pembaca notifikasi:
+- [x] Aturan jenis dan nominal ada di dua tempat (`notifType`/`notifAmounts` di JS, `MizanText.type`/`amount` di Java). Keduanya diuji dengan contoh yang sama di `test/notif-contoh.json`; tambah contoh baru di sana.
+- [x] Transaksi gagal, promo, dan tagihan belum dibayar tidak masuk usulan (`MizanText.isNotTransaction`).
+- [x] `MizanNotifService` menyambung ulang sendiri dan membaca notifikasi yang terlewat selagi terputus (`catchUp`, penanda `seen`).
+- [ ] BELUM dites di HP: contoh di `test/notif-contoh.json` disusun sendiri, belum dari notifikasi bank asli.
+
 Status v2.2.0 (versionCode 17), warna mode terang "Senja Lembut" (blok `v2.2` di akhir `style.css`):
 - Hanya warna mode terang yang berubah: latar biru, ungu, dan peach lembut, aksen indigo, sorotan grafik koral. Mode gelap dan susunan halaman tetap.
 - Tombol utama berlogo Mizan dan tombol simpan tetap biru Mizan (`--b`).

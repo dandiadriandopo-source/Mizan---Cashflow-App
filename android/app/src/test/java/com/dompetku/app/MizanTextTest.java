@@ -4,7 +4,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 public class MizanTextTest {
 
@@ -136,5 +142,23 @@ public class MizanTextTest {
         assertEquals("7,5\u00A0jt", MizanText.compact(7500000));
         assertEquals("121\u00A0jt", MizanText.compact(120900000));
         assertEquals("3,5\u00A0M", MizanText.compact(3450000000L));
+    }
+
+    /** Contoh yang sama dipakai test/logika.test.js, supaya aturan di JS dan Java tidak berbeda diam-diam. */
+    @Test
+    public void sampleNotificationsMatchTheJsParser() throws Exception {
+        String json = new String(Files.readAllBytes(Paths.get("../../test/notif-contoh.json")), StandardCharsets.UTF_8);
+        JSONArray all = new JSONArray(json);
+        assertTrue(all.length() > 50);
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject o = all.getJSONObject(i);
+            String s = o.getString("title") + ". " + o.getString("text"), want = o.getString("type");
+            assertEquals(s, "secret".equals(want), MizanText.isSecret(s));
+            if ("secret".equals(want)) continue;
+            assertEquals(s, "skip".equals(want), !MizanText.hasMoney(s) || MizanText.isNotTransaction(s));
+            if ("skip".equals(want)) continue;
+            assertEquals(s, "topup".equals(want) ? "" : want, MizanText.type(o.getString("pkg"), s));
+            assertEquals(s, o.getLong("amt"), MizanText.amount(s));
+        }
     }
 }
