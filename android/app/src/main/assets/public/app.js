@@ -166,7 +166,7 @@ function txRes(){const q=txq.trim().toLowerCase(),toks=q.split(/\s+/).filter(Boo
  if(txTag)l=l.filter(t=>t.tags?.includes(txTag));
  l=l.filter(t=>!filter||t.type==filter);
  if(toks.length)l=l.filter(t=>{const h=hay(t);return toks.every(k=>h.includes(k))});
- const info=toks.length?`<p class="muted" style="margin:10px 4px 0">${l.length} hasil dari semua bulan</p>`:txTag?`<p class="muted" style="margin:10px 4px 0">#${esc(txTag)} · ${l.length} transaksi · keluar ${rp(sum(l,'expense'))}${sum(l,'income')?' · masuk '+rp(sum(l,'income')):''}</p>`:'';
+ const info=toks.length?`<p class="muted" style="margin:10px 4px 0">${l.length} hasil dari semua bulan</p>`:txTag?`<p class="muted" style="margin:10px 4px 0">#${esc(txTag)} · ${l.length} transaksi · keluar ${rp(sum(l,'expense'))}${sum(l,'income')?' · masuk '+rp(sum(l,'income')):''}</p><button type="button" class="soft sm tagedit" data-act="tagedit">${svg(ICON.pen)}Ubah tag</button>`:'';
  return info+txGroups(l,toks.length?txq.trim():'')+(l.length>txMax?`<button type="button" class="soft" data-act="txmore" style="width:100%;margin-top:12px">Muat lagi (${l.length-txMax} belum tampil)</button>`:'')}
 // Dikelompokkan per minggu dalam bulan (1–7, 8–14, ...) dengan jumlah bersihnya. Transfer dan nabung ke dompet sendiri tidak mengubah jumlah.
 function txGroups(l,q){
@@ -237,7 +237,7 @@ ACTS.txdel=()=>{if(!editing||!confirm('Hapus catatan ini?'))return;const id=edit
 function open_(t,k='expense'){clearScan();editing=t?t.id:null;type=t?t.type:k;catPh=false;$('#ftitle').textContent=t?'Ubah catatan':'Catat baru';
  $('#amt').value=t?t.amt.toLocaleString('id-ID'):'';$('#note').value=t?.note||'';setTags('tags',t?.tags);$('#date').value=t?t.date:today;
  $('#catq2').value='';$('#catq2').hidden=db.cats.length<=6;fillCats(t?.cat||db.cats[0].id);fillWal('#wal','#walwrap',t&&walOf(t));fillSav(t);
- $('#err').textContent='';drawTypes();$('#txdel').hidden=!t;$('#formscan').hidden=!!t;$('#form').classList.remove('typing');$('#amt').inputMode=matchMedia('(max-width:860px)').matches?'none':'numeric';$('#dlg').showModal();$('.fbody').scrollTop=0}
+ $('#err').textContent='';drawTypes();$('#txdel').hidden=!t;$('#formscan').hidden=!!t;$('#form').classList.toggle('typing',!!t);$('#amt').inputMode=matchMedia('(max-width:860px)').matches?'none':'numeric';$('#dlg').showModal();$('.fbody').scrollTop=0}
 let previewUrl=null, scanId=0;
 function clearScan(){$('#scaninfo').hidden=true;$('#voiceinfo').hidden=true;$('#amtchips').innerHTML='';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null}
 async function scan(file){const id=++scanId;$('#busy').showModal();let r=null;

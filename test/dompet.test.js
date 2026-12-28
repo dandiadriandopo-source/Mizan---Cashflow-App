@@ -22,3 +22,12 @@ test('kolom saldo kosong atau hanya tanda minus tidak mengubah saldo; nominal la
  const a=app({wallets:W(1000),tx:[]});for(const v of['','-']){a.run('(openWal(wal("w1")),1)');a.type('walbal',v);a.run('(FORMS.walform(),1)');eq(bal(a),[1000,0])}
  eq(a.type('amt','-5000'),'5.000')});
 test('dompet baru bersaldo minus',()=>{const a=app({wallets:W(),tx:[]});a.run('(openWal(null,"Kartu"),1)');a.type('walbal','-300000');a.run('(FORMS.walform(),1)');eq(a.run('balance(wallets()[2].id)'),-300000)});
+test('ubah nama, gabung, hapus tag berlaku di semua catatan dan bisa dibatalkan',()=>{
+ const a=app({wallets:W(),tx:[{...old,id:'a',tags:['kopi','kantor']},{...old,id:'b',tags:['kopi']},{...old,id:'c'}],rec:[{id:'r',tags:['kopi']}],bills:[{id:'g',tags:['kantor']}]});
+ const tags=()=>a.run('[...db.tx,...db.rec,...db.bills].map(x=>x.tags||null)'),awal=tags();
+ const ganti=(dari,ke)=>{a.run(`(txTag=${JSON.stringify(dari)},ACTS.tagedit(),1)`);a.get('#tagname').value=ke;a.run('(FORMS.tagform(),1)')};
+ ganti('kopi',' #Ngopi ');eq(tags(),[['ngopi','kantor'],['ngopi'],null,['ngopi'],['kantor']]);eq(a.run('txTag'),'ngopi');
+ a.run('($("#toast")._undo(),1)');eq(tags(),awal);
+ ganti('kopi','kantor');eq(tags(),[['kantor'],['kantor'],null,['kantor'],['kantor']]);a.run('($("#toast")._undo(),1)');eq(tags(),awal);
+ a.run('(ACTS.tagedit(),ACTS.tagdel(),1)');eq(tags(),[['kantor'],null,null,null,['kantor']]);a.run('($("#toast")._undo(),1)');eq(tags(),awal);
+ ganti('kopi','a, b');eq(tags(),awal);ganti('kopi',' ');eq(tags(),awal)});
