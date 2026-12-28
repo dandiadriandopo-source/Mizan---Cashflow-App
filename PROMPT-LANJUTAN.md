@@ -17,6 +17,7 @@ Konteks:
 Status v2.2.0 (versionCode 17), warna mode terang "Senja Lembut" (blok `v2.2` di akhir `style.css`):
 - Hanya warna mode terang yang berubah: latar biru, ungu, dan peach lembut, aksen indigo, sorotan grafik koral. Mode gelap dan susunan halaman tetap.
 - Tombol utama berlogo Mizan dan tombol simpan tetap biru Mizan (`--b`).
+- Tag bisa diganti nama, digabung, atau dihapus sekaligus (`swapTag` di `www/tagihan.js`); saat mengubah catatan, tombol angka muncul setelah Nominal diketuk.
 
 Status v2.1.0 (versionCode 16), desain "Cahaya Biru" (blok `v2.1` di akhir `style.css`):
 - [x] Beranda: saldo, 4 kotak bulan ini, ringkasan anggaran, transaksi. Tombol cepat dihapus atas permintaan pemilik, jangan dikembalikan.
