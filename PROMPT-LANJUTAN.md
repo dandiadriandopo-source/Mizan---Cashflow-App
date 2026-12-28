@@ -14,6 +14,11 @@ Konteks:
 - Desain: #2563eb, latar #eff3fc (terang) / #060a18 (gelap), kartu radius 20px, pill. UI bahasa Indonesia. Ikon: SVG inline satu gaya (garis 1.7, ujung bulat) di objek `ICON` di app.js. Di HP: tab bawah 4 item + tombol logo di tengah (jangan dipindah, permintaan pemilik) yang membuka popup (Foto struk, Scan dari galeri, Catat manual, Transaksi berulang). Di desktop: nav teks di header.
 - Catatan: `prompt()` bawaan WebView Capacitor tidak mengisi nilai awal, jadi jangan dipakai untuk edit. Pakai dialog sendiri (contoh: `#catdlg`).
 
+Status v2.2.0 (versionCode 17), warna mode terang "Senja Lembut" (blok `v2.2` di akhir `style.css`):
+- Hanya warna mode terang yang berubah: latar biru, ungu, dan peach lembut, aksen indigo, sorotan grafik koral. Mode gelap dan susunan halaman tetap.
+- Tombol utama berlogo Mizan dan tombol simpan tetap biru Mizan (`--b`).
+- Tag bisa diganti nama, digabung, atau dihapus sekaligus (`swapTag` di `www/tagihan.js`); saat mengubah catatan, tombol angka muncul setelah Nominal diketuk.
+
 Status v2.1.0 (versionCode 16), desain "Cahaya Biru" (blok `v2.1` di akhir `style.css`):
 - [x] Beranda: saldo, 4 kotak bulan ini, ringkasan anggaran, transaksi. Tombol cepat dihapus atas permintaan pemilik, jangan dikembalikan.
 - [x] Statistik punya rentang sendiri (`statRange()`: Minggu, Bulan, 3 Bulan, Tahun), terpisah dari `Period`. Kartu cash flow lama (kumulatif, kalender) dan kartu per bulan dihapus.

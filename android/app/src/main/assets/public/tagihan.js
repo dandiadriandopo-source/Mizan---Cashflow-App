@@ -21,6 +21,26 @@ function drawTagSug(id){const has=getTags(id),l=topTags(20).filter(x=>!has.inclu
 ACTS.tagadd=b=>{const id=b.dataset.for;setTags(id,[...getTags(id),b.dataset.v])};
 document.addEventListener('input',e=>{if(e.target.dataset?.tags!==undefined)drawTagSug(e.target.id)});
 
+// Ubah nama atau hapus satu tag di semua transaksi, transaksi berulang, dan tagihan. to='' berarti hapus.
+// Nama yang sudah ada berarti digabung. Mengembalikan fungsi untuk membatalkan.
+const tagged=()=>[db.tx,db.rec||[],db.bills||[]].flat();
+function swapTag(from,to){const old=new Map();
+ for(const x of tagged())if(x.tags?.includes(from)){old.set(x.id,x.tags);
+  const l=[...new Set(x.tags.map(t=>t==from?to:t).filter(Boolean))];if(l.length)x.tags=l;else delete x.tags}
+ return()=>{for(const x of tagged())if(old.has(x.id))x.tags=old.get(x.id)}}
+function tagDone(from,to,msg){const back=swapTag(from,to);txTag=to;persist();tapGuard=Date.now()+400;$('#tagdlg').close();render();
+ toast(msg,()=>{back();txTag=from;persist();render()},'ok')}
+let tagOld='';
+ACTS.tagedit=()=>{if(!txTag)return;tagOld=txTag;const n=tagged().filter(x=>x.tags?.includes(tagOld)).length;
+ $('#tagname').value=tagOld;$('#taginfo').textContent=`Dipakai di ${n} catatan, termasuk transaksi berulang dan tagihan. Semuanya ikut berubah.`;$('#tagerr').textContent='';$('#tagdlg').showModal()};
+ACTS.tagdel=()=>{if(confirm(`Hapus tag #${tagOld} dari semua catatan? Catatannya sendiri tidak dihapus.`))tagDone(tagOld,'',`Tag #${tagOld} dihapus`)};
+FORMS.tagform=()=>{const l=Jadwal.splitTags($('#tagname').value),n=l[0];
+ if(l.length!=1)return $('#tagerr').textContent=l.length?'Isi satu nama tag saja, tanpa koma.':'Nama tag tidak boleh kosong.';
+ if(n==tagOld)return $('#tagdlg').close();
+ const ada=tagged().some(x=>x.tags?.includes(n));
+ if(ada&&!confirm(`Tag #${n} sudah ada. Gabungkan #${tagOld} ke #${n}?`))return;
+ tagDone(tagOld,n,ada?`Tag digabung ke #${n}`:`Tag diubah menjadi #${n}`)};
+
 /* ===== Transaksi berulang otomatis ===== */
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const AUTOLOG='mizan-autolog';

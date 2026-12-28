@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eff3fc">
+<meta name="theme-color" content="#f6f4fc">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mizan">
@@ -232,6 +232,17 @@
     <p class="err" id="ceerr" role="alert"></p>
     <button class="primary">Simpan</button>
     <button type="button" class="soft neg" id="cedel" style="width:100%;margin-top:8px" hidden>Hapus kategori</button>
+  </form>
+</dialog>
+
+<dialog id="tagdlg">
+  <form id="tagform">
+    <div class="h"><h2>Ubah tag</h2><button type="button" class="x" data-close aria-label="Tutup">✕</button></div>
+    <label>Nama tag<input id="tagname" maxlength="24" autocomplete="off" autocapitalize="none" required></label>
+    <p class="muted" id="taginfo"></p>
+    <p class="err" id="tagerr" role="alert"></p>
+    <button class="primary">Simpan</button>
+    <button type="button" class="soft neg" data-act="tagdel" style="width:100%;margin-top:8px">Hapus tag</button>
   </form>
 </dialog>
 

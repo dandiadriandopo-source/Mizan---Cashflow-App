@@ -69,7 +69,7 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 ## I. Tagihan, berulang otomatis, tag, peringatan pengeluaran
 - **Tagihan & cicilan**: Setelan > Tagihan & cicilan > Tambah. Tekan Bayar untuk mencatat pengeluarannya; nominal boleh diubah saat membayar. Kalau pembayarannya sudah tercatat (misal dari usulan notifikasi), pilih "Sudah tercatat, tandai lunas saja" supaya tidak dobel. Menghapus transaksi pembayaran membuat tagihannya kembali belum dibayar.
 - **Berulang otomatis**: Setelan > Transaksi berulang > ✎ > Catat otomatis sesuai jadwal (harian, mingguan, bulanan). Dicatat saat Mizan dibuka; jadwal yang terlewat ikut masuk dengan tanggal aslinya. Transaksi berulang lama tetap manual sampai kamu menyalakannya.
-- **Tag**: isi di form catat, pisahkan dengan koma. Ketuk tag di tab Transaksi untuk menyaring, atau cari `#kantor`.
+- **Tag**: isi di form catat, pisahkan dengan koma. Ketuk tag di tab Transaksi untuk menyaring, atau cari `#kantor`. Saat tersaring, ketuk **Ubah tag** untuk mengganti nama, menggabungkan, atau menghapus tag di semua catatan.
 - **Peringatan pengeluaran**: muncul di Dashboard, pengaturannya di Setelan > Peringatan pengeluaran. Kenaikan membandingkan tanggal yang sama di bulan lalu, dengan jumlah hari yang sama. Dihitung di HP, tanpa internet.
 
 ## J. Widget baru dan pengingat otomatis

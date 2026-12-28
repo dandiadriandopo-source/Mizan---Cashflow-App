@@ -166,7 +166,7 @@ function txRes(){const q=txq.trim().toLowerCase(),toks=q.split(/\s+/).filter(Boo
  if(txTag)l=l.filter(t=>t.tags?.includes(txTag));
  l=l.filter(t=>!filter||t.type==filter);
  if(toks.length)l=l.filter(t=>{const h=hay(t);return toks.every(k=>h.includes(k))});
- const info=toks.length?`<p class="muted" style="margin:10px 4px 0">${l.length} hasil dari semua bulan</p>`:txTag?`<p class="muted" style="margin:10px 4px 0">#${esc(txTag)} · ${l.length} transaksi · keluar ${rp(sum(l,'expense'))}${sum(l,'income')?' · masuk '+rp(sum(l,'income')):''}</p>`:'';
+ const info=toks.length?`<p class="muted" style="margin:10px 4px 0">${l.length} hasil dari semua bulan</p>`:txTag?`<p class="muted" style="margin:10px 4px 0">#${esc(txTag)} · ${l.length} transaksi · keluar ${rp(sum(l,'expense'))}${sum(l,'income')?' · masuk '+rp(sum(l,'income')):''}</p><button type="button" class="soft sm tagedit" data-act="tagedit">${svg(ICON.pen)}Ubah tag</button>`:'';
  return info+txGroups(l,toks.length?txq.trim():'')+(l.length>txMax?`<button type="button" class="soft" data-act="txmore" style="width:100%;margin-top:12px">Muat lagi (${l.length-txMax} belum tampil)</button>`:'')}
 // Dikelompokkan per minggu dalam bulan (1–7, 8–14, ...) dengan jumlah bersihnya. Transfer dan nabung ke dompet sendiri tidak mengubah jumlah.
 function txGroups(l,q){
@@ -177,7 +177,7 @@ function txGroups(l,q){
  return[...g.values()].filter(x=>x.l.length).map(x=>`<section class="wk"><div class="wkh"><h2>${label(x.k)}</h2>${x.s?`<span>${x.s>0?'+':''}${rp(x.s)}</span>`:''}</div><div class="list">${rows(x.l)}</div></section>`).join('')}
 const TXF=[['','Semua'],['income','Masuk'],['expense','Keluar'],['save','Nabung'],['withdraw','Tarik'],['transfer','Transfer']];
 function txView(){return`<div class="txv">${txCat?`<div class="chips"><span class="chip">Kategori: ${esc(catOf(txCat).name)}<button type="button" data-act="txcatclear" aria-label="Hapus filter kategori">✕</button></span></div>`:''}<div class="search">${svg(ICON.search)}<input type="search" id="txq" placeholder="Cari catatan, kategori, nominal, tanggal..." value="${esc(txq)}" aria-label="Cari transaksi" autocomplete="off"></div>${tagBar()}<div class="fchips" role="group" aria-label="Jenis transaksi">${TXF.map(([k,v])=>`<button type="button" data-filter="${k}" aria-pressed="${filter==k}" class="${filter==k?'on':''}">${v}</button>`).join('')}</div><div id="txres">${txRes()}</div></div>`}
-function aboutView(){return`<div class="stack"><section class="c about"><img src="logo.png" alt="Logo Mizan" width="96" height="96"><h3>Mizan</h3><small>Versi 2.1.0</small>
+function aboutView(){return`<div class="stack"><section class="c about"><img src="logo.png" alt="Logo Mizan" width="96" height="96"><h3>Mizan</h3><small>Versi 2.2.0</small>
  <p>Mizan berarti timbangan atau keseimbangan. Aplikasi ini membantu kamu mencatat pemasukan, pengeluaran, dan tabungan, termasuk dari scan bukti bayar. Semua data tersimpan di HP kamu.</p>
  <p>Developer</p><a class="add" href="https://instagram.com/dedaneevaca" target="_blank" rel="noopener">Instagram @dedaneevaca</a>
  <div class="acts" style="justify-content:center;margin-top:16px"><button class="soft" data-view="priv">Kebijakan privasi</button><button class="soft" data-view="pref">Kembali</button></div></section></div>`}
@@ -187,7 +187,7 @@ function themePref(){try{const t=localStorage.getItem('mizan-theme');return['lig
 const darkMq=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(t=themePref()){const d=t=='dark'||(t=='system'&&darkMq.matches);
  document.documentElement.dataset.theme=d?'dark':'light';
- document.querySelector('meta[name=theme-color]').content=d?'#060a18':'#eff3fc';
+ document.querySelector('meta[name=theme-color]').content=d?'#060a18':'#f6f4fc';
  if(native())window.Capacitor.nativePromise('SystemBars','setStyle',{style:d?'DARK':'LIGHT'}).catch(()=>{})}
 darkMq.addEventListener('change',()=>applyTheme());
 ACTS.theme=b=>{try{localStorage.setItem('mizan-theme',b.dataset.v)}catch{}applyTheme(b.dataset.v);Auto.sync();render()};
@@ -237,7 +237,7 @@ ACTS.txdel=()=>{if(!editing||!confirm('Hapus catatan ini?'))return;const id=edit
 function open_(t,k='expense'){clearScan();editing=t?t.id:null;type=t?t.type:k;catPh=false;$('#ftitle').textContent=t?'Ubah catatan':'Catat baru';
  $('#amt').value=t?t.amt.toLocaleString('id-ID'):'';$('#note').value=t?.note||'';setTags('tags',t?.tags);$('#date').value=t?t.date:today;
  $('#catq2').value='';$('#catq2').hidden=db.cats.length<=6;fillCats(t?.cat||db.cats[0].id);fillWal('#wal','#walwrap',t&&walOf(t));fillSav(t);
- $('#err').textContent='';drawTypes();$('#txdel').hidden=!t;$('#formscan').hidden=!!t;$('#form').classList.remove('typing');$('#amt').inputMode=matchMedia('(max-width:860px)').matches?'none':'numeric';$('#dlg').showModal();$('.fbody').scrollTop=0}
+ $('#err').textContent='';drawTypes();$('#txdel').hidden=!t;$('#formscan').hidden=!!t;$('#form').classList.toggle('typing',!!t);$('#amt').inputMode=matchMedia('(max-width:860px)').matches?'none':'numeric';$('#dlg').showModal();$('.fbody').scrollTop=0}
 let previewUrl=null, scanId=0;
 function clearScan(){$('#scaninfo').hidden=true;$('#voiceinfo').hidden=true;$('#amtchips').innerHTML='';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null}
 async function scan(file){const id=++scanId;$('#busy').showModal();let r=null;
