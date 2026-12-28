@@ -422,8 +422,8 @@ button[disabled]{opacity:.45;pointer-events:none}
 
 /* ===== v2.0: tampilan baru (navy + cahaya biru, kartu bento) =====
    --p = latar halaman; di dalam kartu dan dialog --p berubah menjadi warna petak supaya aturan lama tetap benar. */
-:root{--p:#eff3fc;--t:#10182f;--m:#55607c;--k:#10182f;--card:#fff;--glass:#fff;--tile:#eaf0fd;--hover:#e1eafe;--link:#1d55d2;--red:#b62f3e;--line:#10182f17;--bar:#c9d6f3;--rb:#ffffffbf;--sh:0 12px 30px #20356029;--good:#0b7450;--goodbg:#e0f5ec;--bad:#b62f3e;--badbg:#fce8ea;
- --glow:radial-gradient(120% 340px at 78% -60px,#2563eb61,#2563eb1f 55%,#eff3fc00 100%)}
+:root{--p:#f6f4fc;--t:#1c1840;--m:#595579;--k:#1c1840;--card:#fff;--glass:#ffffffc7;--tile:#eeebfb;--hover:#e3dffa;--link:#3a41be;--red:#b32a45;--line:#1c184017;--bar:#d3cdf0;--rb:#ffffffcc;--sh:0 12px 30px #42348c24;--good:#08694a;--goodbg:#d9f4e7;--bad:#b32a45;--badbg:#ffe1e4;
+ --glow:radial-gradient(90% 340px at 0 0,#bbd0ff,#bbd0ff00) no-repeat,radial-gradient(90% 320px at 100% 0,#ffcdbe,#ffcdbe00) no-repeat,radial-gradient(80% 300px at 50% 200px,#e6d9ff,#e6d9ff00)}
 :root[data-theme=dark]{--p:#060a18;--t:#f3f6ff;--m:#a6b1ce;--k:#f3f6ff;--on:#10182f;--card:#10172e;--glass:#ffffff0e;--tile:#1b2545;--hover:#233463;--link:#8fb3ff;--red:#ff97a0;--line:#ffffff1f;--bar:#2f3d6c;--rb:#ffffff1f;--sh:0 14px 34px #0007;--good:#5fe0ae;--goodbg:#5fe0ae21;--bad:#ff97a0;--badbg:#ff97a021;
  --glow:radial-gradient(130% 380px at 70% -90px,#1d4fd8 0%,#1d4fd859 48%,#060a1800 100%)}
 body{background:var(--glow) no-repeat,var(--p);min-height:100dvh;font-size:calc(14px*var(--fs))}
@@ -556,11 +556,11 @@ form .fgrp select{padding-right:26px;background-position:right 0 center}form .fg
  #types{background:var(--card);border:1px solid var(--line);padding:4px}#types button{min-height:42px;font-weight:600}#types button:not(.on){color:var(--m)}
 }
 @media(max-width:860px) and (max-height:700px){.keys button{height:40px}.cg i{width:48px;height:48px}}
-:root{--page:#eff3fc}:root[data-theme=dark]{--page:#060a18}
+:root{--page:#f6f4fc}:root[data-theme=dark]{--page:#060a18}
 @media(min-width:861px){.gear{display:none}.hbtns{margin-left:6px}.nav button{padding:8px 10px}.cta .soft{font-size:0;gap:0;width:44px;height:44px;padding:0}.wrap{max-width:1116px}}
 @media(prefers-reduced-motion:reduce){.rbtn,.wt,.inv,.keys button{transition:none}}
 /* ===== v2.1: Cahaya Biru. Beranda bagian per bagian, grafik batang tipis dan garis, kategori + anggaran, pemilih warna ===== */
-:root{--bar1:#2f6df2;--bar2:#7aa5f8;--sel1:#f59e0b;--sel2:#fbc65c;--grid:#10182f1f}
+:root{--bar1:#4f5be0;--bar2:#a5abf2;--sel1:#f2657b;--sel2:#f9b0bc;--grid:#1c18401f}
 :root[data-theme=dark]{--bar1:#4c8bff;--bar2:#4c8bff77;--sel1:#ffc861;--sel2:#ffc86188;--grid:#ffffff1f}
 .c,.list,.c:not(.hero){background:var(--glass);border-radius:20px}
 .stabs,.fchips button,.txv .tagbar .chip:not(.on),.wt,.hero2 .chipw{background:var(--glass)}
@@ -633,3 +633,13 @@ form .cphexl{flex:1;margin:0;display:flex;align-items:center;gap:4px;height:50px
 }
 @media(min-width:861px){.tl4s{grid-template-columns:repeat(4,minmax(0,1fr))}.stgrid{grid-template-columns:1fr 1fr}.stabs{max-width:520px}.stnav{justify-content:flex-start;gap:14px}}
 @media(prefers-reduced-motion:reduce){.tl4,.cb i{transition:none}}
+
+/* ===== v2.2: Senja Lembut, hanya mode terang. Tombol utama tetap biru Mizan (--b) ===== */
+:root:not([data-theme=dark]) :is(.seg,.nav,.tagbar,.fchips,#perdlg) button.on{background:#3d46cc;color:#fff}
+:root:not([data-theme=dark]) .tl4.on{background:linear-gradient(135deg,#2f5be0,#6a45cf);border-color:#0000}
+:root:not([data-theme=dark]) :is(.c,.list,.tl4){border-color:#0000;box-shadow:0 8px 24px #42348c14}
+:root:not([data-theme=dark]) .plot .vb.on .col i{box-shadow:none}
+:root:not([data-theme=dark]) .tl4 .tt svg{box-sizing:border-box;width:28px;height:28px;padding:5.5px;border-radius:10px;background:#e4e5ff;color:#3a41be}
+:root:not([data-theme=dark]) .tl4.on .tt svg{background:#ffffff2e;color:#fff}
+:root:not([data-theme=dark]) .tl4:nth-child(2) .tt svg{background:var(--goodbg);color:var(--good)}
+:root:not([data-theme=dark]) .tl4:nth-child(4) .tt svg{background:var(--badbg);color:var(--bad)}
