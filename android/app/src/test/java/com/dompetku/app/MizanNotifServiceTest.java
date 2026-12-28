@@ -42,7 +42,7 @@ public class MizanNotifServiceTest {
     }
 
     private StatusBarNotification post(String pkg, Notification n, long at) {
-        return new StatusBarNotification(pkg, pkg, 1, null, 10001, 1, n, Process.myUserHandle(), null, at);
+        return new StatusBarNotification(pkg, pkg, 1, null, 10001, 1, 0, n, Process.myUserHandle(), at);
     }
 
     private void arrive(String pkg, Notification.Builder n) {
