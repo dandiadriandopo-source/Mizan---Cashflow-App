@@ -22,6 +22,7 @@ public class MizanNotifPlugin extends Plugin {
     public void status(PluginCall call) {
         String flat = Settings.Secure.getString(getContext().getContentResolver(), "enabled_notification_listeners");
         boolean on = flat != null && flat.contains(getContext().getPackageName());
+        if (on && !MizanNotifService.connected) MizanNotifService.rebind(getContext());
         JSObject r = new JSObject();
         r.put("listener", on);
         call.resolve(r);
@@ -54,7 +55,10 @@ public class MizanNotifPlugin extends Plugin {
         } catch (Exception ignored) {
         }
         SharedPreferences sp = getContext().getSharedPreferences("mizan_notif", android.content.Context.MODE_PRIVATE);
-        sp.edit().putBoolean("on", on).putStringSet("pkgs", pkgs).apply();
+        SharedPreferences.Editor ed = sp.edit().putBoolean("on", on).putStringSet("pkgs", pkgs);
+        // Notifikasi dari sebelum fitur ini dinyalakan tidak pernah dibaca.
+        if (on && !sp.getBoolean("on", false)) ed.putLong(MizanNotifService.SEEN, System.currentTimeMillis());
+        ed.apply();
         call.resolve();
     }
 

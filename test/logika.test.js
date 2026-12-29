@@ -144,3 +144,11 @@ test('ringkasan anggaran: memakai batas total, atau jumlah batas kategori kalau 
 test('daftar transaksi dikelompokkan per minggu dengan jumlah bersih, transfer tidak dihitung',()=>{
  const a=app({wallets:W(0),tx:[T('a','expense',100,'2026-12-03'),T('b','income',400,'2026-12-05'),{...T('t','transfer',999,'2026-12-05'),w:'w1',w2:'w2'},T('c','expense',70,'2026-12-09')]},'',on('2026-12-05')),h=a.run('txRes()');
  eq([...h.matchAll(/<h2>(.*?)<\/h2>(?:<span>(.*?)<\/span>)?/g)].map(m=>[m[1],m[2]]),[['8–14 Des','-Rp70'],['Minggu ini','+Rp300']])});
+test('contoh notifikasi bank dan e-wallet: jenis dan nominal (contoh yang sama diuji di MizanTextTest.java)',()=>{
+ const a=app({tx:[],wallets:[]},'',on(D,{files:['speech-parse','privasi','notif-bank']}));
+ for(const c of require('./notif-contoh.json')){if(['skip','secret'].includes(c.type))continue; // disaring di Android sebelum sampai ke sini
+  eq([c.text,...a.run(`(({r})=>[r.flags.topup?"topup":r.type,r.amt])(parseNotif(${JSON.stringify(c)}))`)],[c.text,c.type,c.amt])}});
+test('dompet cocok dengan aplikasi sumber: DANA, blu, myBCA, Gojek',()=>{
+ const w=['DANA','blu','BCA','GoPay','Dana Darurat'].map((name,i)=>({id:'w'+i,name,color:'#2563eb',init:0}));
+ const a=app({tx:[],wallets:w},'',on(D,{files:['speech-parse','privasi','notif-bank']})),p=pkg=>a.run(`parseNotif({pkg:"${pkg}",title:"Pembayaran berhasil",text:"Rp10.000 ke TOKO"}).r.wallet||null`);
+ eq(['id.dana','com.bcadigital.blu','com.bca.mybca.omni.android','com.bca','com.gojek.app','com.gojek.gopay','ovo.id'].map(p),['w0','w1','w2','w2','w3','w3',null])});

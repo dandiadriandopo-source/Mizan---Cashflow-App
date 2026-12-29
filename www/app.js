@@ -177,7 +177,7 @@ function txGroups(l,q){
  return[...g.values()].filter(x=>x.l.length).map(x=>`<section class="wk"><div class="wkh"><h2>${label(x.k)}</h2>${x.s?`<span>${x.s>0?'+':''}${rp(x.s)}</span>`:''}</div><div class="list">${rows(x.l)}</div></section>`).join('')}
 const TXF=[['','Semua'],['income','Masuk'],['expense','Keluar'],['save','Nabung'],['withdraw','Tarik'],['transfer','Transfer']];
 function txView(){return`<div class="txv">${txCat?`<div class="chips"><span class="chip">Kategori: ${esc(catOf(txCat).name)}<button type="button" data-act="txcatclear" aria-label="Hapus filter kategori">✕</button></span></div>`:''}<div class="search">${svg(ICON.search)}<input type="search" id="txq" placeholder="Cari catatan, kategori, nominal, tanggal..." value="${esc(txq)}" aria-label="Cari transaksi" autocomplete="off"></div>${tagBar()}<div class="fchips" role="group" aria-label="Jenis transaksi">${TXF.map(([k,v])=>`<button type="button" data-filter="${k}" aria-pressed="${filter==k}" class="${filter==k?'on':''}">${v}</button>`).join('')}</div><div id="txres">${txRes()}</div></div>`}
-function aboutView(){return`<div class="stack"><section class="c about"><img src="logo.png" alt="Logo Mizan" width="96" height="96"><h3>Mizan</h3><small>Versi 2.2.0</small>
+function aboutView(){return`<div class="stack"><section class="c about"><img src="logo.png" alt="Logo Mizan" width="96" height="96"><h3>Mizan</h3><small>Versi 2.2.1</small>
  <p>Mizan berarti timbangan atau keseimbangan. Aplikasi ini membantu kamu mencatat pemasukan, pengeluaran, dan tabungan, termasuk dari scan bukti bayar. Semua data tersimpan di HP kamu.</p>
  <p>Developer</p><a class="add" href="https://instagram.com/dedaneevaca" target="_blank" rel="noopener">Instagram @dedaneevaca</a>
  <div class="acts" style="justify-content:center;margin-top:16px"><button class="soft" data-view="priv">Kebijakan privasi</button><button class="soft" data-view="pref">Kembali</button></div></section></div>`}
@@ -249,7 +249,8 @@ function showResult(file,r){open_(null,'expense');
  catPh=true;fillCats(r?.cat||'');
  $('#amt').value=r?.amt?r.amt.toLocaleString('id-ID'):'';$('#date').value=r?.date||'';$('#note').value=r?.note||'';
  const miss=[];if(!r?.amt)miss.push('nominal');if(!r?.cat)miss.push('kategori');if(!r?.date)miss.push('tanggal');
- $('#scanmsg').textContent=!r?'Bukti bayar tidak bisa dibaca. Silakan isi sendiri.':miss.length?'Aku belum yakin soal '+miss.join(', ')+'. Tolong isi sendiri ya, dan cek yang lainnya.':'Semua terbaca. Cek dulu sebelum simpan.';}
+ $('#scanmsg').textContent=!r?'Bukti bayar tidak bisa dibaca. Silakan isi sendiri.':miss.length?'Aku belum yakin soal '+miss.join(', ')+'. Tolong isi sendiri ya, dan cek yang lainnya.':'Semua terbaca. Cek dulu sebelum simpan.';
+ if(r?.opts?.length>1){$('#amtchips').innerHTML=r.opts.map(v=>`<button type="button" class="chip pick" data-act="pickamt" data-v="${v}">${rp(v)}</button>`).join('');$('#scanmsg').textContent='Ada beberapa angka total di nota ini. Ketuk yang benar, lalu cek yang lainnya.'}}
 $('#cancel').onclick=()=>{scanId++;$('#busy').close();open_(null,'expense')};
 $('#busy').addEventListener('cancel',()=>scanId++);
 let tapGuard=0; // setelah simpan, abaikan ketukan susulan yang bisa jatuh ke elemen di bawah dialog

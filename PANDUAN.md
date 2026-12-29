@@ -31,6 +31,7 @@ Catatan: mulai versi 1.1, APK debug memakai kunci tetap (`android/app/debug.keys
 ## C. Cara kerja scan
 - OCR jalan di HP, gratis, tanpa internet, gambar tidak dikirim ke mana pun.
 - Paling bagus untuk screenshot (QRIS, e-wallet, m-banking) dan struk cetak yang difoto terang dan lurus. Tulisan tangan atau struk pudar kemungkinan harus diisi manual.
+- Nota panjang: penuhi layar kamera dengan nota dari ujung ke ujung. Bayangan tangan atau HP diratakan otomatis sebelum dibaca. Kalau ada beberapa angka total, pilihannya muncul di atas form untuk diketuk.
 - Kategori ditebak dari kata kunci. Tambah kata kunci sendiri di menu **Kategori > Kata kunci**.
 
 ## D. Fitur baru v1.2 (cara pakai singkat)

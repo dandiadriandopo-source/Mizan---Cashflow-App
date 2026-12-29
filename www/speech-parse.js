@@ -163,22 +163,35 @@ function moneyNum(str){
   else if(cnt==1){const i=Math.max(d,c);if(s.length-i-1<=2)dec=i}   // 1 pemisah + 1-2 digit = desimal; 3 digit = ribuan
   return Math.round(+((dec>=0?s.slice(0,dec):s).replace(/[.,]/g,''))||0);
 }
-const BAL_BEFORE=/(?:sisa\s+)?(?:saldo|balance)(?!\s+(?:senilai|sebesar|sejumlah|nominal))(?:\s+[\w'’]+){0,3}\s*[:\-=]?\s*$/i;   // "saldo senilai Rp.." = nominal transfer, BUKAN saldo akhir
-const FEE_BEFORE=/(?:biaya|admin|fee|denda|pajak|potongan|poin|kuota|limit|plafon|maksimal|maks)[\w\s]{0,18}[:\-=]?\s*$/i;
+const BAL_BEFORE=/(?:sisa\s+)?(?:saldo|balance)(?!\s+(?:senilai|sebesar|sejumlah|nominal))(?:\s+[\w'’\/]+){0,3}(?:\s+saat\s+ini)?\s*[:\-=]?\s*$|\bmenjadi\s*$/i;   // "saldo senilai Rp.." = nominal transfer, BUKAN saldo akhir
+const BAL_USED=/\b(?:dengan|pakai|menggunakan|via|dari|lewat|ke)\s+saldo[^:=]{0,30}$|\bsaldo(?:\s+[\w'’]+){0,2}\s+(?:bertambah|berkurang|ditambah|dipotong|terpotong)(?:\s+(?:sebesar|senilai|sejumlah))?\s*$/i;   // "dengan saldo DANA Rp.." dan "saldo kamu bertambah Rp.." = nominal transaksi
+const FEE_BEFORE=/\b(?:biaya|admin|fee\b|denda|pajak|potongan|hemat|diskon|poin\b|kuota|limit|plafon|maksimal|maks)[\w\s]{0,18}[:\-=]?\s*$/i;
+// Biaya hanya jadi nominal kalau memang itu transaksinya: "Biaya admin Rp15.000 telah didebit", "Pembayaran pajak Rp500.000".
+const FEE_REAL=/\b(?:biaya|admin|denda|pajak)[\w\s]{0,18}[:\-=]?\s*$/i;
+const FEE_PAID=/\b(?:didebit|didebet|dipotong|terpotong|dikenakan)\w*|\b(?:pembayaran|bayar|membayar)\s+(?:\w+\s+)?(?:pajak|denda|biaya)\b/i;
+const isBal=b=>BAL_BEFORE.test(b)&&!BAL_USED.test(b);
+// "Rp1,5 jt" / "Rp50rb"
+function moneyUnit(s,u){
+  if(!u)return moneyNum(s);
+  s=s.replace(/[.,]+$/,'');const n=/^\d{1,3}([.,]\d{3})+$/.test(s)?+s.replace(/[.,]/g,''):+s.replace(',','.');
+  return Math.round(n*(/^j/i.test(u)?1e6:1e3))||0;
+}
 const STRONG_BEFORE=/(?:senilai|sebesar|sejumlah|nominal|jumlah|total|menerima|diterima|dikirim|transfer|pembayaran|pembelian|top\s?up|tarik|setor|dana)\W{0,14}$/i;
 const BARE_AMT=/\b(sebesar|senilai|sejumlah|nominal|menerima)(\s*:?\s*)(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?)(?![\d.,]*\d)(?!\s*(?:%|(?:poin|point|koin|coin|xp|usd|sgd|myr|eur|jpy|dolar|transaksi|orang|pengguna|item|pcs|kali|gb|mb|kg)\b))/gi;
 function notifAmounts(text){
-  const t=String(text||'').replace(/\s+/g,' '),re=/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*(\d[\d.,]*)/gi,keep=[];let m;
+  const t=String(text||'').replace(/\s+/g,' '),re=/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*(\d[\d.,]*)(?:\s*(rb|ribu|jt|juta)\b)?/gi,keep=[],fees=[];let m;
   while((m=re.exec(t))){
-    const v=moneyNum(m[1]);if(!(v>0))continue;
+    const v=moneyUnit(m[1],m[2]);if(!(v>0))continue;
     const before=t.slice(Math.max(0,m.index-36),m.index);
-    if(BAL_BEFORE.test(before)||FEE_BEFORE.test(before))continue;
+    if(isBal(before))continue;
+    if(FEE_BEFORE.test(before)){if(FEE_REAL.test(before))fees.push({v,strong:true});continue}
     keep.push({v,strong:STRONG_BEFORE.test(before)});
   }
   if(!/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d/i.test(t))for(const b of t.matchAll(BARE_AMT)){
     const before=t.slice(Math.max(0,b.index-36),b.index)+b[1]+' ',v=moneyNum(b[3]);
-    if(v>0&&!BAL_BEFORE.test(before)&&!FEE_BEFORE.test(before)&&!/\bsisa\s+saldo\b/i.test(before))keep.push({v,strong:true});
+    if(v>0&&!isBal(before)&&!FEE_BEFORE.test(before)&&!/\bsisa\s+saldo\b/i.test(before))keep.push({v,strong:true});
   }
+  if(!keep.length&&FEE_PAID.test(t))keep.push(...fees);
   const vals=[...new Set(keep.map(x=>x.v))];
   if(vals.length==1)return{amt:vals[0],amts:vals,many:false};
   if(!vals.length)return{amt:0,amts:[],many:false};

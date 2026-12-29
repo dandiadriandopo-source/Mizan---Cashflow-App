@@ -34,23 +34,37 @@ final class MizanText {
         "\\b(?:gagal|ditolak|dibatalkan|kedaluwarsa|kadaluarsa|menunggu pembayaran|belum dibayar|jatuh tempo|segera bayar|tagihan (?:anda|kamu))\\b", I);
 
     private static final Pattern TOPUP = Pattern.compile("\\b(?:top[- ]?up|isi saldo)\\b", I);
-    private static final Pattern REFUND = Pattern.compile("\\b(?:refund|pengembalian dana|cashback)\\b", I);
+    private static final Pattern REFUND = Pattern.compile("\\b(?:refund|pengembalian dana|dana dikembalikan|telah dikembalikan|cashback)\\b", I);
+    private static final Pattern BACK = Pattern.compile("\\b(?:gagal|ditolak|dibatalkan)\\b.*\\bdikembalikan\\b", I);
     private static final Pattern ORDER = Pattern.compile("\\b(?:pesanan|order|transaksi|struk)\\b", I);
     private static final Pattern BACKUP = Pattern.compile("mizan-auto-\\d{4}-\\d{2}-\\d{2}(?:-([a-z0-9]{1,12}))?\\.json");
 
-    private static final Pattern AMOUNT = Pattern.compile(CUR + "(\\d[\\d.,]*)", I);
+    private static final Pattern AMOUNT = Pattern.compile(CUR + "(\\d[\\d.,]*)(?:\\s*(rb|ribu|jt|juta)\\b)?", I);
     /** Nominal tanpa Rp (SeaBank): berpemisah ribuan dan tepat setelah kata penunjuk nominal. Sama dengan BARE_AMT di speech-parse.js. */
     private static final Pattern BARE = Pattern.compile("\\b(?:sebesar|senilai|sejumlah|nominal|menerima)\\s*:?\\s*(\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d{2})?)(?![\\d.,]*\\d)"
         + "(?!\\s*(?:%|(?:poin|point|koin|coin|xp|usd|sgd|myr|eur|jpy|dolar|transaksi|orang|pengguna|item|pcs|kali|gb|mb|kg)\\b))", I);
+    private static final Pattern BARE_WORD = Pattern.compile(BARE.pattern().replaceFirst("\\(\\?:sebesar", "(sebesar"), I);
     private static final Pattern LEFTOVER = Pattern.compile("\\bsisa\\s+saldo\\b", I);
-    private static final Pattern BAL_BEFORE = Pattern.compile("(?:sisa\\s+)?(?:saldo|balance)(?!\\s+(?:senilai|sebesar|sejumlah|nominal))(?:\\s+[\\w'’]+){0,3}\\s*[:\\-=]?\\s*$", I);
-    private static final Pattern FEE_BEFORE = Pattern.compile("(?:biaya|admin|fee|denda|pajak|potongan|poin|kuota|limit|plafon|maksimal|maks)[\\w\\s]{0,18}[:\\-=]?\\s*$", I);
+    private static final Pattern BAL_BEFORE = Pattern.compile("(?:sisa\\s+)?(?:saldo|balance)(?!\\s+(?:senilai|sebesar|sejumlah|nominal))(?:\\s+[\\w'’/]+){0,3}(?:\\s+saat\\s+ini)?\\s*[:\\-=]?\\s*$|\\bmenjadi\\s*$", I);
+    private static final Pattern BAL_USED = Pattern.compile("\\b(?:dengan|pakai|menggunakan|via|dari|lewat|ke)\\s+saldo[^:=]{0,30}$|\\bsaldo(?:\\s+[\\w'’]+){0,2}\\s+(?:bertambah|berkurang|ditambah|dipotong|terpotong)(?:\\s+(?:sebesar|senilai|sejumlah))?\\s*$", I);
+    private static final Pattern FEE_BEFORE = Pattern.compile("\\b(?:biaya|admin|fee\\b|denda|pajak|potongan|hemat|diskon|poin\\b|kuota|limit|plafon|maksimal|maks)[\\w\\s]{0,18}[:\\-=]?\\s*$", I);
+    private static final Pattern FEE_REAL = Pattern.compile("\\b(?:biaya|admin|denda|pajak)[\\w\\s]{0,18}[:\\-=]?\\s*$", I);
+    private static final Pattern FEE_PAID = Pattern.compile("\\b(?:didebit|didebet|dipotong|terpotong|dikenakan)\\w*|\\b(?:pembayaran|bayar|membayar)\\s+(?:\\w+\\s+)?(?:pajak|denda|biaya)\\b", I);
     private static final Pattern STRONG_BEFORE = Pattern.compile("(?:senilai|sebesar|sejumlah|nominal|jumlah|total|menerima|diterima|dikirim|transfer|pembayaran|pembelian|top\\s?up|tarik|setor|dana)\\W{0,14}$", I);
 
     private static final Pattern RECEIVE = Pattern.compile("\\b(?:menerima|diterima|terima)\\b", I);
     private static final Pattern THANKS = Pattern.compile("\\bterima\\s?kasih\\b", I);
-    private static final Pattern INC = Pattern.compile("\\b(?:menerima|diterima|terima|dana masuk|uang masuk|saldo masuk|transfer masuk|kredit|cashback|refund|pengembalian dana|gaji|kamu dapat|anda mendapat)\\b", I);
-    private static final Pattern EXP = Pattern.compile("\\b(?:transfer keluar|berhasil transfer|transfer ke|pembayaran|pembelian|belanja|bayar|debit|tarik tunai|kirim uang|dikirim ke|pengeluaran|purchase|payment)\\b", I);
+    private static final Pattern INC = Pattern.compile("\\b(?:menerima|diterima|terima|(?:dana|uang|saldo|transfer|transaksi) masuk|(?:sudah|telah) masuk|masuk ke (?:rekening|saldo|kantong|akun|dompet)\\w*|pemasukan|kiriman|dikirimi|kredit|dikredit(?:kan)?|cashback|refund|pengembalian dana|dikembalikan|gaji|kamu dapat|anda mendapat)\\b", I);
+    private static final Pattern EXP = Pattern.compile("\\b(?:(?:transfer|uang|dana|saldo|transaksi) keluar|berhasil transfer|transfer ke|pembayaran|pembelian|belanja|bayar|membayar|dibayarkan|(?:telah|sudah|berhasil) dibayar|debit|debet|didebit(?:kan)?|didebet(?:kan)?|tarik tunai|penarikan|kirim uang|mengirim|mentransfer|terkirim|dikirim ke|pengeluaran|berkurang|dipotong|terpotong|transaksi(?: qris)? di|purchase|payment)\\b", I);
+    private static final Pattern IN_SEND = Pattern.compile("\\b(?:mengirim|mentransfer|transfer|kirim)\\b[^.]{0,40}\\b(?:kepadamu|kepada\\s+(?:kamu|anda)|ke\\s+(?:rekening|kantong|saldo|akun|dompet)(?:mu|(?:\\s+\\w+){0,2}\\s+(?:kamu|anda)))\\b", I);
+    private static final Pattern SELF_SEND = Pattern.compile("\\b(?:kamu|anda)\\s+(?:\\w+\\s+){0,2}(?:mengirim|mentransfer|transfer|kirim)\\b", I);
+    private static final Pattern SENT = Pattern.compile("\\bpembayaran(?:mu|\\s+(?:kamu|anda|tagihan))\\b[^.]{0,60}\\b(?:diterima|terima)\\b|\\btransfer\\s+ke\\b[^.]*\\bditerima\\b|\\bditerima\\s+oleh\\s+(?!kamu|anda)", I);
+    private static final Pattern CARD = Pattern.compile("\\bkartu\\s+(?:kredit|debit)\\b", I);
+    private static final Pattern GROWN = Pattern.compile("\\bbertambah\\b", I);
+    /** Gagal atau batal: uang tidak bergerak, kecuali dananya dikembalikan. */
+    private static final Pattern NOT_DONE = Pattern.compile("\\b(?:gagal|ditolak|dibatalkan|(?:tidak|belum) berhasil|kedaluwarsa|kadaluarsa)\\b", I);
+    private static final Pattern RETURNED = Pattern.compile("\\b(?:refund|pengembalian dana|dikembalikan)\\b", I);
+    private static final Pattern DONE = Pattern.compile("\\b(?:berhasil|sukses|lunas|menerima|diterima|kami terima|terkirim|refund|pengembalian dana|dikembalikan|debit|debet|didebit|didebet|dikredit|pengeluaran|pemasukan|transaksi di|(?:uang|dana|transfer|transaksi) (?:masuk|keluar)|(?:kamu|telah|sudah|udah) (?:mem|di)?bayar(?:kan)?)\\b", I);
 
     private MizanText() {}
 
@@ -66,6 +80,15 @@ final class MizanText {
     /** Promo, tagihan yang belum dibayar, dan transaksi gagal bukan uang yang benar-benar bergerak. */
     static boolean isNoise(String s) {
         return PROMO.matcher(s).find() || FAILED.matcher(s).find();
+    }
+
+    /**
+     * Tidak perlu masuk daftar usulan: transaksi gagal, promo, dan tagihan yang belum dibayar.
+     * Transaksi sungguhan yang kebetulan menyebut promo ("Pembayaran berhasil, hemat Rp5.000") tetap diteruskan.
+     */
+    static boolean isNotTransaction(String s) {
+        if (NOT_DONE.matcher(s).find()) return !RETURNED.matcher(s).find();
+        return isNoise(s) && !DONE.matcher(s).find();
     }
 
     /** Aplikasi toko sering mengirim promo bernominal. Yang diteruskan hanya yang jelas transaksi. Daftarnya sama dengan SHOPS di notif-bank.js. */
@@ -103,16 +126,37 @@ final class MizanText {
         return digits.isEmpty() || digits.length() > 15 ? 0 : Long.parseLong(digits);
     }
 
+    /** "Rp1,5 jt" / "Rp50rb" */
+    private static long moneyUnit(String raw, String unit) {
+        if (unit == null) return moneyNum(raw);
+        String s = raw.replaceAll("[.,]+$", "");
+        s = s.matches("\\d{1,3}([.,]\\d{3})+") ? s.replaceAll("[.,]", "") : s.replace(',', '.');
+        try {
+            double v = Double.parseDouble(s) * (Character.toLowerCase(unit.charAt(0)) == 'j' ? 1e6 : 1e3);
+            return v < 1e15 ? Math.round(v) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static boolean isBalance(String before) {
+        return BAL_BEFORE.matcher(before).find() && !BAL_USED.matcher(before).find();
+    }
+
     /** Nominal transaksi, atau 0 kalau tidak ada / tidak pasti. Saldo akhir dan biaya admin tidak dihitung. */
     static long amount(String text) {
         String t = text.replaceAll("\\s+", " ");
-        LinkedHashSet<Long> all = new LinkedHashSet<>(), strong = new LinkedHashSet<>();
+        LinkedHashSet<Long> all = new LinkedHashSet<>(), strong = new LinkedHashSet<>(), fees = new LinkedHashSet<>();
         Matcher m = AMOUNT.matcher(t);
         while (m.find()) {
-            long v = moneyNum(m.group(1));
+            long v = moneyUnit(m.group(1), m.group(2));
             if (v <= 0) continue;
             String before = t.substring(Math.max(0, m.start() - 36), m.start());
-            if (BAL_BEFORE.matcher(before).find() || FEE_BEFORE.matcher(before).find()) continue;
+            if (isBalance(before)) continue;
+            if (FEE_BEFORE.matcher(before).find()) {
+                if (FEE_REAL.matcher(before).find()) fees.add(v);
+                continue;
+            }
             all.add(v);
             if (STRONG_BEFORE.matcher(before).find()) strong.add(v);
         }
@@ -121,24 +165,29 @@ final class MizanText {
             while (m.find()) {
                 long v = moneyNum(m.group(1));
                 String before = t.substring(Math.max(0, m.start() - 36), m.start(1));
-                if (v <= 0 || BAL_BEFORE.matcher(before).find() || FEE_BEFORE.matcher(before).find() || LEFTOVER.matcher(before).find()) continue;
+                if (v <= 0 || isBalance(before) || FEE_BEFORE.matcher(before).find() || LEFTOVER.matcher(before).find()) continue;
                 all.add(v);
                 strong.add(v);
             }
         }
+        // Biaya hanya jadi nominal kalau memang itu transaksinya: "Biaya admin Rp15.000 telah didebit".
+        if (all.isEmpty() && FEE_PAID.matcher(t).find()) all.addAll(fees);
         if (all.size() == 1) return all.iterator().next();
         return strong.size() == 1 ? strong.iterator().next() : 0;
     }
 
     /** "income", "expense", atau "" kalau tidak jelas. */
     static String type(String text) {
-        String t = THANKS.matcher(text).replaceAll(" ");
+        String t = AMOUNT.matcher(text).replaceAll(" ");
+        t = BARE_WORD.matcher(t).replaceAll("$1 ");
+        t = THANKS.matcher(CARD.matcher(t).replaceAll(" ")).replaceAll(" ").replaceAll("\\s+", " ").trim();
+        if (BACK.matcher(t).find() || IN_SEND.matcher(t).find() && !SELF_SEND.matcher(t).find()) return INCOME;
+        if (SENT.matcher(t).find()) return EXPENSE;
         int i = first(INC, t), e = first(EXP, t);
-        if (i >= 0 && RECEIVE.matcher(t).find()) return INCOME;
-        if (i >= 0 && e < 0) return INCOME;
-        if (e >= 0 && i < 0) return EXPENSE;
-        if (i >= 0) return i < e ? INCOME : EXPENSE;
-        return "";
+        String in = TOPUP.matcher(t).find() && !REFUND.matcher(t).find() ? "" : INCOME; // isi saldo = pindahan antar dompet
+        if (RECEIVE.matcher(t).find() || i >= 0 && (e < 0 || i < e)) return in;
+        if (e >= 0) return EXPENSE;
+        return GROWN.matcher(t).find() ? in : "";
     }
 
     private static int first(Pattern p, String s) {

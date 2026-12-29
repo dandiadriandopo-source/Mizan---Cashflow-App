@@ -4,13 +4,31 @@
 // - teks tidak dikirim ke mana pun; diproses di HP, disimpan di penyimpanan privat app, usulan kedaluwarsa 7 hari
 // - usulan terbaru juga tampil di widget dan notifikasi saran (lihat widget.js); di layar kunci tanpa nominal
 // - tidak ada yang tercatat otomatis: setiap usulan harus kamu cek dan simpan sendiri
-const APPS=[['com.gojek.gopay','GoPay'],['ovo.id','OVO'],['id.dana','DANA'],['com.shopee.id','ShopeePay'],['com.telkom.mwallet','LinkAja'],['com.jago.digitalBanking','Jago'],['com.bca','BCA'],['com.bca.mybca.omni.android','myBCA'],['id.co.bri.brimo','BRI'],['id.bmri.livin','Mandiri'],['src.com.bni','BNI'],['com.bsm.activity2','BSI'],['com.bcadigital.blu','blu'],['id.co.cimbniaga.mobile.android','CIMB'],['net.myinfosys.PermataMobileX','Permata'],['id.co.bankbkemobile.digitalbank','SeaBank'],['com.jagocoffee.jago','Kopi Jago'],['com.watsons.id.android','Watsons']];
+const APPS=[['com.gojek.gopay','GoPay'],['com.gojek.app','Gojek'],['ovo.id','OVO'],['id.dana','DANA'],['com.shopee.id','ShopeePay'],['com.shopeepay.id','ShopeePay (aplikasi)'],['com.telkom.mwallet','LinkAja'],['com.jago.digitalBanking','Jago'],['com.bca','BCA'],['com.bca.mybca.omni.android','myBCA'],['id.co.bri.brimo','BRI'],['id.bmri.livin','Mandiri'],['src.com.bni','BNI'],['id.bni.wondr','wondr BNI'],['com.bsm.activity2','BSI'],['co.id.bankbsi.superapp','BYOND BSI'],['com.bcadigital.blu','blu'],['id.co.cimbniaga.mobile.android','CIMB'],['net.myinfosys.PermataMobileX','Permata'],['id.co.bankbkemobile.digitalbank','SeaBank'],['com.jagocoffee.jago','Kopi Jago'],['com.watsons.id.android','Watsons']];
+// Nama aplikasi yang beda dengan nama dompetnya.
+const ALIAS={'com.bca.mybca.omni.android':'bca','com.gojek.app':'gopay'};
 // Aplikasi toko: bukan dompet, bawaannya pengeluaran, kategori ditebak dari kata ini. Promonya disaring di native (MizanText.isShopNoise).
 const SHOPS={'com.jagocoffee.jago':'kopi','com.watsons.id.android':'belanja'};
-const INC_STRONG=/\b(menerima|diterima|terima|dana masuk|uang masuk|saldo masuk|transfer masuk|kredit|cashback|refund|pengembalian dana|gaji|kamu dapat|anda mendapat)\b/i;
-const EXP_STRONG=/\b(transfer keluar|berhasil transfer|transfer ke|pembayaran|pembelian|belanja|bayar|debit|tarik tunai|kirim uang|dikirim ke|pengeluaran|purchase|payment)\b/i;
-const TOPUP=/\b(top[- ]?up|isi saldo)\b/i;
-const REFUND=/\b(refund|pengembalian dana|cashback)\b/i;
+// Aturan jenis di bawah sama dengan MizanText.java; keduanya diuji dengan contoh yang sama di test/notif-contoh.json.
+const INC_STRONG=/\b(?:menerima|diterima|terima|(?:dana|uang|saldo|transfer|transaksi) masuk|(?:sudah|telah) masuk|masuk ke (?:rekening|saldo|kantong|akun|dompet)\w*|pemasukan|kiriman|dikirimi|kredit|dikredit(?:kan)?|cashback|refund|pengembalian dana|dikembalikan|gaji|kamu dapat|anda mendapat)\b/i;
+const EXP_STRONG=/\b(?:(?:transfer|uang|dana|saldo|transaksi) keluar|berhasil transfer|transfer ke|pembayaran|pembelian|belanja|bayar|membayar|dibayarkan|(?:telah|sudah|berhasil) dibayar|debit|debet|didebit(?:kan)?|didebet(?:kan)?|tarik tunai|penarikan|kirim uang|mengirim|mentransfer|terkirim|dikirim ke|pengeluaran|berkurang|dipotong|terpotong|transaksi(?: qris)? di|purchase|payment)\b/i;
+const TOPUP=/\b(?:top[- ]?up|isi saldo)\b/i;
+const IN_SEND=/\b(?:mengirim|mentransfer|transfer|kirim)\b[^.]{0,40}\b(?:kepadamu|kepada\s+(?:kamu|anda)|ke\s+(?:rekening|kantong|saldo|akun|dompet)(?:mu|(?:\s+\w+){0,2}\s+(?:kamu|anda)))\b/i;   // "BUDI mengirim Rp200.000 ke Kantong Utama kamu"
+const SELF_SEND=/\b(?:kamu|anda)\s+(?:\w+\s+){0,2}(?:mengirim|mentransfer|transfer|kirim)\b/i;
+const SENT=/\bpembayaran(?:mu|\s+(?:kamu|anda|tagihan))\b[^.]{0,60}\b(?:diterima|terima)\b|\btransfer\s+ke\b[^.]*\bditerima\b|\bditerima\s+oleh\s+(?!kamu|anda)/i;   // "Pembayaran kamu telah diterima" = uang keluar
+const typeText=s=>s.replace(/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*(?:\s*(?:rb|ribu|jt|juta)\b)?/gi,' ').replace(BARE_AMT,'$1 ').replace(/\bkartu\s+(?:kredit|debit)\b/gi,' ').replace(/\bterima\s?kasih\b/gi,' ').replace(/\s+/g,' ').trim();
+// 'income', 'expense', atau '' kalau tidak jelas. Isi saldo sengaja '' karena itu pindahan antar dompet.
+function notifType(t){
+ if(BACK.test(t)||IN_SEND.test(t)&&!SELF_SEND.test(t))return'income';
+ if(SENT.test(t))return'expense';
+ const i=t.search(INC_STRONG),e=t.search(EXP_STRONG),top=TOPUP.test(t);
+ const inc=()=>top&&!REFUND.test(t)?'':'income';
+ if(/\b(?:menerima|diterima|terima)\b/i.test(t)||i>=0&&(e<0||i<e))return inc();
+ if(e>=0)return'expense';
+ return/\bbertambah\b/i.test(t)?inc():'';
+}
+const REFUND=/\b(?:refund|pengembalian dana|dana dikembalikan|telah dikembalikan|cashback)\b/i;
+const BACK=/\b(?:gagal|ditolak|dibatalkan)\b.*\bdikembalikan\b/i;
 function parseNotif(n){
  const lbl=(()=>{try{return JSON.parse(localStorage.getItem('mizan-notif')||'{}').labels||{}}catch{return{}}})();
  const src=(APPS.find(a=>a[0]==n.pkg)||[])[1]||lbl[n.pkg]||(n.pkg||'').split('.').pop().replace(/^./,c=>c.toUpperCase())||'Notifikasi';
@@ -21,8 +39,8 @@ function parseNotif(n){
  // 2) teks bersih (tanpa nominal, saldo, nomor referensi/rekening) untuk jenis, kategori, dan keterangan
  const clean=full
   .replace(/(?:sisa\s+)?saldo(?!\s+(?:senilai|sebesar|sejumlah|nominal))(?:\s+[\w'’]+){0,3}\s*[:\-=]?\s*(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*/gi,' ')
-  .replace(/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*/gi,' ')
-  .replace(BARE_AMT,' ')
+  .replace(/(?:\brp(?![a-z])\.?|\bidr(?![a-z]))\s*\d[\d.,]*(?:\s*(?:rb|ribu|jt|juta)\b)?/gi,' ')
+  .replace(BARE_AMT,'$1 ')
   .replace(/\b(?:ref(?:erensi)?|no\.?\s*ref|nomor|no|id|trx|rek(?:ening)?|kartu|va)\b\.?\s*(?:number|no\.?|num|id)?\s*[:#]?\s*[A-Za-z0-9\-_.*]{3,}/gi,' ')
   .replace(/\b\S*\d{5,}\S*\b/g,' ').replace(/\bterima\s?kasih\b/gi,' ').replace(/\s+/g,' ').trim();
  const r=parseSpeech(clean,db.cats,date,findCategory,[]);
@@ -30,22 +48,19 @@ function parseNotif(n){
  r.flags={...r.flags};['amtNone','amtBare','amtMany','typeNone','typeTie','typeFromCat'].forEach(k=>delete r.flags[k]);
  if(A.many)r.flags.amtMany=true;else if(!A.amt)r.flags.amtNone=true;
  // 3) jenis
- const iI=clean.search(INC_STRONG),iE=clean.search(EXP_STRONG);let type='';
- if(/\b(menerima|diterima|terima)\b/i.test(clean)&&iI>=0)type='income';
- else if(iI>=0&&iE<0)type='income';else if(iE>=0&&iI<0)type='expense';
- else if(iI>=0&&iE>=0)type=iI<iE?'income':'expense';
- const shop=SHOPS[n.pkg];if(shop&&(type||!TOPUP.test(clean)))type=REFUND.test(clean)?'income':'expense'; // "Pesanan diterima" di toko bukan uang masuk
-
- if(type===''&&TOPUP.test(clean))r.flags.topup=true;
+ const tt=typeText(full);let type=notifType(tt);
+ const shop=SHOPS[n.pkg];if(shop&&(type||!TOPUP.test(tt)))type=REFUND.test(tt)?'income':'expense'; // "Pesanan diterima" di toko bukan uang masuk
+ if(type===''&&TOPUP.test(tt))r.flags.topup=true;
  r.type=type;if(type!='expense'){r.cat=null;delete r.flags.catUnsure}else if(!r.cat&&shop&&(r.cat=findCategory(shop,db.cats)))delete r.flags.catUnsure;else if(!r.cat)r.flags.catUnsure=true;
  if(!type&&!r.flags.topup)r.flags.typeNone=true;
  // 4) dompet dari aplikasi sumber
- const f=shop?{}:findWallet(src.toLowerCase().split(' '),db.wallets||[]);if(f.id)r.wallet=f.id;
+ // "dompet" di depan: tanpa itu nama DANA dan blu dianggap kata biasa dan tidak pernah cocok
+ const w=x=>{x=x.toLowerCase();const l=db.wallets||[],same=l.filter(d=>d.name.trim().toLowerCase()==x);return same.length==1?same[0]:findWallet(['dompet',...x.split(' ')],l)},f=shop?{}:w(src),g=f.id||shop||f.many||!ALIAS[n.pkg]?f:w(ALIAS[n.pkg]);if(g.id)r.wallet=g.id;
  // 5) keterangan: judul kalau informatif ("Transfer Masuk"), kalau tidak ambil dari isi; tambah pihak lawan bila ada
  const useTitle=title.length>=4&&title.length<=40&&/(transfer|pembayaran|pembelian|top.?up|dana|tarik|setor|belanja|bayar|debit|kredit)/i.test(title);
  let base=useTitle?title:(r.note||'');
  base=base.replace(/\b(berhasil|sukses)\b/gi,'').replace(/\s+/g,' ').trim();
- const cp=full.match(/\b(dari|ke|kepada|oleh|untuk)\s+(?!Anda\b|Kamu\b)([A-Z][\w.'&-]*(?:\s+[A-Z][\w.'&-]*){0,3})/);
+ const cp=clean.match(/\b(dari|ke|kepada|oleh|untuk)\s+(?!Anda\b|Kamu\b)((?:(?:PT|CV)\.|[A-Z][\w'&-]*(?:\.\w+)*)(?:\s+[A-Z][\w'&-]*(?:\.\w+)*){0,3})/);
  if(cp&&!base.toLowerCase().includes(cp[2].toLowerCase()))base+=` ${cp[1].toLowerCase()} ${cp[2]}`;
  if(base.length<4)base=title||'Transaksi';
  r.note=`${src}: ${base}`.slice(0,100);
