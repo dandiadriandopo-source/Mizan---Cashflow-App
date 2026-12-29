@@ -249,7 +249,8 @@ function showResult(file,r){open_(null,'expense');
  catPh=true;fillCats(r?.cat||'');
  $('#amt').value=r?.amt?r.amt.toLocaleString('id-ID'):'';$('#date').value=r?.date||'';$('#note').value=r?.note||'';
  const miss=[];if(!r?.amt)miss.push('nominal');if(!r?.cat)miss.push('kategori');if(!r?.date)miss.push('tanggal');
- $('#scanmsg').textContent=!r?'Bukti bayar tidak bisa dibaca. Silakan isi sendiri.':miss.length?'Aku belum yakin soal '+miss.join(', ')+'. Tolong isi sendiri ya, dan cek yang lainnya.':'Semua terbaca. Cek dulu sebelum simpan.';}
+ $('#scanmsg').textContent=!r?'Bukti bayar tidak bisa dibaca. Silakan isi sendiri.':miss.length?'Aku belum yakin soal '+miss.join(', ')+'. Tolong isi sendiri ya, dan cek yang lainnya.':'Semua terbaca. Cek dulu sebelum simpan.';
+ if(r?.opts?.length>1){$('#amtchips').innerHTML=r.opts.map(v=>`<button type="button" class="chip pick" data-act="pickamt" data-v="${v}">${rp(v)}</button>`).join('');$('#scanmsg').textContent='Ada beberapa angka total di nota ini. Ketuk yang benar, lalu cek yang lainnya.'}}
 $('#cancel').onclick=()=>{scanId++;$('#busy').close();open_(null,'expense')};
 $('#busy').addEventListener('cancel',()=>scanId++);
 let tapGuard=0; // setelah simpan, abaikan ketukan susulan yang bisa jatuh ke elemen di bawah dialog
